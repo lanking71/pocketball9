@@ -61,6 +61,7 @@ func _run() -> void:
 		await process_frame
 	main._on_setup_start(2, ["penguin", "seal"])
 	var game: PocketballGame = main.game
+	game.set_setting("difficulty", 0)  # 저장된 설정이 달라도 같은 조건으로
 	var seen: Array = []
 	var sounds: Array = []
 	game.effect.connect(func(kind, _data): seen.append(kind))
@@ -68,7 +69,7 @@ func _run() -> void:
 	var map: MatMapping = main.tracker_client.mapping
 	game.forced_break = [2]
 	var rack: Vector2 = game.balls[1]
-	main.input_source.report_ball_stop(map.mm_to_pixel(Vector2(rack.x - 100, rack.y)), "시험")
+	main.input_source.report_ball_stop(map.mm_to_pixel(rack), "시험")
 	await create_timer(0.2).timeout
 	check(seen.has("GROUP") and seen.has("POCKET"), "브레이크로 들어가면 GROUP·POCKET 연출")
 	check(sounds.has("break") and sounds.has("pocket"), "소리 자리(play_sfx)로 break·pocket 이 나가요")
