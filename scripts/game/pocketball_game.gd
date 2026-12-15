@@ -14,10 +14,7 @@ signal sfx_requested(sfx_name: String)
 signal voice_requested(when: String, player: int)
 
 ## 진짜 당구공 색 (1~7, 8). 9~15 는 1~7 과 같은 색 + 흰 띠.
-const BALL_COLORS := {
-	1: Color(1.0, 0.85, 0.1), 2: Color(0.1, 0.3, 0.85), 3: Color(0.9, 0.1, 0.1),
-	4: Color(0.5, 0.15, 0.7), 5: Color(1.0, 0.5, 0.05), 6: Color(0.05, 0.6, 0.25),
-	7: Color(0.5, 0.15, 0.1), 8: Color(0.04, 0.04, 0.04)}
+const BALL_COLORS := BallArt.COLORS
 const FELT_COLOR := Color(0.03, 0.27, 0.12)
 const LINE_COLOR := Color.WHITE
 const CIRCLE_POINTS := 40
@@ -59,6 +56,8 @@ var best_solo := 0
 ## 마지막 홀의 승자들 (스코어카드 글자용)
 var last_hole_winner := -1
 var pockets_by_player: Array[int] = []
+## 사람마다 넣은 공 번호들 (모니터 카드에 작은 공 그림으로)
+var pocketed_by_player: Array = []
 var rules: EightBallRules:
 	get:
 		return game_match.rules
@@ -175,13 +174,15 @@ func start_game(ids: Array) -> void:
 func _new_rack() -> void:
 	_stop_animations()
 	_mat_seen = mapping.mat_mm if mapping != null else PoolTable.REF_MAT
-	table = PoolTable.new(_mat_seen, settings.radius())
+	table = PoolTable.new(_mat_seen, settings.radius(), mapping.start_circle() if mapping != null else Vector3.ZERO)
 	balls = table.rack_positions()
 	pocketed.clear()
 	_fx.clear()
 	pockets_by_player.clear()
+	pocketed_by_player.clear()
 	for i in player_count:
 		pockets_by_player.append(0)
+		pocketed_by_player.append([])
 	_x_ball = 0
 	_save_balls()
 
@@ -518,6 +519,7 @@ func _count_pocket(events: Array, ball: int) -> void:
 	for e in events:
 		if e["type"] == "POCKET" and e["ball"] == ball and e["player"] < pockets_by_player.size():
 			pockets_by_player[e["player"]] += 1
+			pocketed_by_player[e["player"]].append(ball)
 
 
 ## 맞힌 공을 당구대에서 빼고, 가장 가까운 포켓으로 굴려요
@@ -529,6 +531,7 @@ func _pocket(n: int, player: int) -> void:
 	pocketed.append(n)
 	if player < pockets_by_player.size():
 		pockets_by_player[player] += 1
+		pocketed_by_player[player].append(n)
 	_save_balls()
 	_start_sink(n, from)
 
@@ -829,51 +832,13 @@ func _draw_table() -> void:
 
 func _draw_ball(n: int, center: Vector2, grow := 1.0, alpha := 1.0) -> void:
 	var r := table.ball_radius * grow
-	var base: Color = BALL_COLORS[n if n <= 8 else n - 8]
-	# 흰 테두리 (8번은 두껍게), 그 안에 공 색
-	var rim := r * (0.16 if n == 8 else 0.08)
-	_draw_polygon_mm(_circle_mm(center, r), _fade(LINE_COLOR, alpha))
-	_draw_polygon_mm(_circle_mm(center, r - rim), _fade(base, alpha))
-	if n > 8:
-		_draw_stripe(center, r - rim, alpha)
-	# 진짜 당구공처럼 가운데 작은 흰 동그라미 + 그 안에 어두운 숫자 (모든 공 똑같이)
-	var disc_mm := r * NUMBER_DISC
-	_draw_polygon_mm(_circle_mm(center, disc_mm), _fade(LINE_COLOR, alpha))
-	if n > 8:
-		var ring := PackedVector2Array()
-		for p in _circle_mm(center, disc_mm):
-			ring.append(_px(p))
-		ring.append(ring[0])
-		draw_polyline(ring, _fade(Color(0.3, 0.3, 0.35), alpha * 0.8), 2.0)
 	var px_per_mm := mapping.mm_size_to_pixel(center, Vector2(1000, 1000)).y / 1000.0
-	var layout := number_layout(n, r, px_per_mm)
-	var font := ThemeDB.fallback_font
-	var text := str(n)
-	var font_size: int = layout["font_px"]
-	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var at := _px(center) + Vector2(-text_size.x / 2.0, font.get_ascent(font_size) - text_size.y / 2.0)
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _fade(NUMBER_COLOR, alpha))
+	BallArt.draw(self, n, center, r, alpha, _px, px_per_mm)
 
 
-## 공 번호 글자 크기: 흰 동그라미(지름 disc_px) 안에 한 자리·두 자리 모두 들어가게. 난이도(공 크기)가 달라도 읽히게 최소 크기를 둬요.
+## 공 번호 글자 크기 (BallArt 로 옮겼어요. 시험은 이 이름을 그대로 써요)
 static func number_layout(n: int, ball_radius_mm: float, px_per_mm: float) -> Dictionary:
-	var disc_px := ball_radius_mm * NUMBER_DISC * 2.0 * px_per_mm
-	var digits := str(n).length()
-	var font_px := disc_px * (0.80 if digits == 1 else 0.62)
-	return {"disc_px": disc_px, "font_px": int(maxf(10.0, font_px))}
-
-
-## 줄무늬 공의 가운데 흰 띠
-func _draw_stripe(center: Vector2, r: float, alpha := 1.0) -> void:
-	var half := asin(0.5)
-	var band := PackedVector2Array()
-	for i in range(0, 11):
-		var a := -half + 2.0 * half * i / 10.0
-		band.append(center + Vector2(cos(a), sin(a)) * r)
-	for i in range(0, 11):
-		var a := PI - half + 2.0 * half * i / 10.0
-		band.append(center + Vector2(cos(a), sin(a)) * r)
-	_draw_polygon_mm(band, _fade(LINE_COLOR, alpha))
+	return BallArt.number_layout(n, ball_radius_mm, px_per_mm)
 
 
 func _circle_mm(center: Vector2, r: float) -> PackedVector2Array:

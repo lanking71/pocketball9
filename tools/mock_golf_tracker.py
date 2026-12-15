@@ -20,6 +20,7 @@
 """
 
 import json
+import sys
 import socket
 import threading
 import time
@@ -28,6 +29,10 @@ HOST = "127.0.0.1"
 PORT = 9000
 
 MAT_W_MM, MAT_H_MM = 4420, 1920
+# 시뮬레이터 매트처럼 작은 매트로 시험하려면:  python tools/mock_golf_tracker.py --mat 3000x1000
+for _i, _arg in enumerate(sys.argv):
+    if _arg == "--mat" and _i + 1 < len(sys.argv):
+        MAT_W_MM, MAT_H_MM = (int(v) for v in sys.argv[_i + 1].lower().split("x"))
 START_ZONE = {"x_mm": 375.2, "y_mm": 956.4, "radius_mm": 150.0}
 HOLES = [{"id": 1, "x_mm": 4257.0, "y_mm": 996.0}]
 

@@ -23,7 +23,7 @@ var record_label: Label
 var _title: Label
 var _count_question: Label
 var _hint: Label
-var _dim := ColorRect.new()
+var _dim := PoolBackdrop.new()  ## 처음 메뉴 배경도 진행 화면과 같은 당구장 느낌
 var home_button: Button  ## "🏠 다른 게임 고르기" (런처에서 켜졌을 때만. 아니면 null)
 var _screen := Vector2(1080, 1920)
 
@@ -31,8 +31,7 @@ var _screen := Vector2(1080, 1920)
 func _init() -> void:
 	layer = 8  # 설정 버튼(9)과 설정 메뉴(10)는 이 위에 보여요
 	visible = false
-	_dim.color = Color(0.01, 0.05, 0.03, 0.99)
-	_dim.size = Vector2(1920, 1920)
+	_dim.show_stage = false
 	add_child(_dim)
 	panel.size = PANEL
 	add_child(panel)
@@ -176,6 +175,7 @@ func _place_home() -> void:
 
 func fit(screen: Vector2) -> void:
 	_screen = screen
+	_dim.set_layout(screen, Rect2(0, 0, 1, 1))
 	_place_home()
 	var wide := screen.x > screen.y
 	_arrange(wide)

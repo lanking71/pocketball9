@@ -24,7 +24,8 @@ var voice_bank := VoiceBank.new()
 var announcer := Announcer.new()
 var control_window := ControlWindow.new()
 var settings_menu := SettingsMenu.new()
-var backdrop := MonitorBackdrop.new()
+var backdrop := PoolBackdrop.new()  ## 어두운 당구장 배경
+var pool_view := PoolView.new()  ## 모니터 진행 화면: 로고·배지·캐릭터·사람 카드·공 줄
 
 var title_label := Label.new()
 var info_label := Label.new()
@@ -117,6 +118,9 @@ func _build_mat() -> void:
 		pocket_audio.voice_bank = voice_bank
 		game.connect("sfx_requested", pocket_audio.play_sfx)
 		game.connect("voice_requested", pocket_audio.say)
+	if game is PocketballGame:
+		pool_view.attach(game)
+		pool_view.layout_changed.connect(func(): monitor_fx.set_layout(pool_view.screen, pool_view.stage, pool_view.card_target))
 	if game.has_signal("effect"):
 		monitor_fx.game = game
 		game.connect("effect", monitor_fx.play)
@@ -131,6 +135,7 @@ func _build_mat() -> void:
 
 func _build_monitor() -> void:
 	add_child(backdrop)
+	add_child(pool_view)
 	for label in [title_label, info_label, tracker_label, help_label]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -276,12 +281,13 @@ func _show_miss_info(mm: Vector2, nearest: String) -> void:
 
 ## 남은 공 줄 (들어간 공은 흐리게)
 func _update_balls_label() -> void:
-	balls_label.visible = game.has_method("balls_bbcode")
-	if balls_label.visible:
+	# 글자 줄은 안 보여 줘요: 공 줄·사람 카드는 PoolView 가 그림으로 그려요 (글자는 시험·터치 창용으로만 남겨요)
+	if game.has_method("balls_bbcode"):
 		balls_label.text = game.call("balls_bbcode")
-	status_label.visible = game.has_method("status_bbcode")
-	if status_label.visible:
+	if game.has_method("status_bbcode"):
 		status_label.text = game.call("status_bbcode")
+	balls_label.visible = false
+	status_label.visible = false
 	game_settings_button.visible = game.has_method("set_setting") and not setup.visible
 	_sync_game_settings_ui()
 
@@ -311,6 +317,13 @@ func _extend_settings_menu() -> void:
 		box.move_child(row, at)
 		at += 1
 		_f2_rows[key] = choice
+	var log_check := CheckBox.new()
+	log_check.text = "소리 로그 (소리가 날 때마다 출력 창에 [SFX] [VOICE] 한 줄)"
+	log_check.add_theme_font_size_override("font_size", 26)
+	log_check.button_pressed = pocket_audio.log_enabled
+	log_check.toggled.connect(func(on: bool): pocket_audio.set_log_enabled(on))
+	box.add_child(log_check)
+	box.move_child(log_check, at)
 	settings_menu.visibility_changed.connect(_sync_game_settings_ui)
 
 
@@ -583,32 +596,27 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 	get_window().canvas_transform = turn
 	for layer in [monitor_fx, setup, settings_menu, touch_layer]:
 		layer.transform = turn
-	var stage: Rect2
+	pool_view.set_layout(screen, not portrait)
+	var stage: Rect2 = pool_view.stage
+	title_label.visible = false  # 로고는 PoolView 가 그려요
+	_place(info_label, stage)
+	_place(balls_label, Rect2(0, 0, 10, 10))
+	_place(status_label, Rect2(0, 0, 10, 10))
 	if portrait:
-		stage = Rect2(40, 600, 1000, 480)
-		_place(title_label, Rect2(40, 40, 1000, 160))
-		_place(info_label, stage)
-		_place(balls_label, Rect2(20, 1100, 1040, 60))
-		_place(settings_label, Rect2(20, 205, 1040, 40))
-		_place(status_label, Rect2(20, 1165, 1040, 340))
-		_place(tracker_label, Rect2(40, 1510, 1000, 36))
-		_place(help_label, Rect2(40, 1550, 1000, 36))
-		_miss_info.position = Vector2(40, 1680)
+		_place(settings_label, Rect2(20, 212, 1040, 40))
+		_place(tracker_label, Rect2(40, 1850, 1000, 30))
+		_place(help_label, Rect2(40, 1884, 1000, 30))
+		_miss_info.position = Vector2(560, 1645)
 	else:
-		stage = Rect2(360, 280, 1200, 440)
-		_place(title_label, Rect2(40, 30, 1840, 120))
-		_place(info_label, stage)
-		_place(balls_label, Rect2(260, 725, 1400, 52))
-		_place(settings_label, Rect2(40, 150, 1840, 36))
-		_place(status_label, Rect2(360, 190, 1200, 90))
-		_place(tracker_label, Rect2(40, 780, 1840, 70))
+		_place(settings_label, Rect2(30, 758, 1860, 30))
+		_place(tracker_label, Rect2(40, 795, 1840, 40))
 		_place(help_label, Rect2(40, 860, 1840, 40))
 		_miss_info.position = Vector2(60, 920)
+	monitor_fx.card_step = pool_view.card_step
 	tracker_label.visible = display.show_info
 	help_label.visible = display.show_info
 	backdrop.set_layout(screen, stage)
-	monitor_fx.set_layout(screen, stage, Vector2(60, 1314) if portrait else Vector2(380, 250))
-	monitor_fx.card_step = 40.0 if portrait else 28.0
+	monitor_fx.set_layout(screen, stage, pool_view.card_target)
 	setup.fit(screen)
 	settings_menu.fit_screen(screen)
 	_place_buttons(screen, portrait)
@@ -645,7 +653,7 @@ func _place_buttons(screen: Vector2, portrait: bool) -> void:
 		_place(restart_button, Rect2(60, 1765, 310, 130))
 		_place(quit_button, Rect2(385, 1765, 310, 130))
 		_place(settings_button, Rect2(710, 1765, 310, 130))
-		_place(game_settings_button, Rect2(60, 1610, 470, 100))
+		_place(game_settings_button, Rect2(60, 1640, 470, 100))
 		_place(game_settings_panel, Rect2(40, 480, 1000, 820))
 	else:
 		for i in 3:

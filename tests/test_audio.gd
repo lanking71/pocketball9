@@ -76,6 +76,8 @@ func _run() -> void:
 		return true
 	audio.is_speaking = func() -> bool: return speaking["on"]
 	audio.play_sfx("pocket")
+	check(audio.log_lines.has("[SFX] pocket"), "소리 로그에 [SFX] pocket 한 줄이 찍혀요")
+	check(audio.log_lines.any(func(l): return l.begins_with("[SOUND] 효과음 8/8")), "시작 로그: 효과음 8/8 불러옴")
 	audio.queue.append({"when": "pocket", "char": "penguin"})
 	audio.queue.append({"when": "foul", "char": "seal"})
 	audio.queue.append({"when": "free_ball", "char": "turtle"})

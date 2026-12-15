@@ -201,20 +201,20 @@ func _paint_banner(info: Dictionary, a: float, pop: float) -> void:
 	var font := ThemeDB.fallback_font
 	var face: int = info["face"]
 	var has_face := face != -1
-	var text_y := center.y + (50.0 if has_face else 20.0)
+	var text_y := center.y + (62.0 if has_face else 20.0)
 	if has_face:
-		var r := 70.0 * pop
+		var r := 62.0 * pop
 		if face == -2:
 			var winners: Array = current["data"].get("winners", [])
 			for i in winners.size():
 				var id := _friend_id(int(winners[i]))
 				if id != "":
 					var x := center.x + (i - (winners.size() - 1) / 2.0) * r * 3.2
-					SeaFriends.draw(_canvas, id, Vector2(x, center.y - 110.0), r, info["pose"], _t)
+					SeaFriends.draw(_canvas, id, Vector2(x, center.y - 92.0), r, info["pose"], _t)
 		else:
 			var id := _friend_id(face)
 			if id != "":
-				SeaFriends.draw(_canvas, id, Vector2(center.x, center.y - 110.0), r, info["pose"], _t)
+				SeaFriends.draw(_canvas, id, Vector2(center.x, center.y - 92.0), r, info["pose"], _t)
 	var size := int(info["size"] * pop)
 	var text: String = info["text"]
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

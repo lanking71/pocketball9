@@ -13,6 +13,8 @@ const CHANNELS := 6
 const SFX_LEAD := 0.35
 ## 줄이 이만큼보다 길어지면 오래된 멘트부터 버려요 (밀리지 않게)
 const MAX_QUEUE := 4
+## 소리 로그 설정 (SettingsStore [pocketball] sound_log). 켜면 소리 날 때마다 출력 창에 한 줄 찍어요.
+const LOG_KEY := "sound_log"
 
 ## 소리를 낼지 (SoundBoard 와 같이 S 키로 끄고 켜요)
 var enabled := true
@@ -34,9 +36,14 @@ var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _gains: Dictionary = {}
 var _wait := 0.0
+## 소리 로그 켜기 (F2 에서 끌 수 있어요)
+var log_enabled := true
+## 찍은 로그 줄들 (시험용)
+var log_lines: Array[String] = []
 
 
 func _ready() -> void:
+	log_enabled = bool(SettingsStore.get_value("pocketball", LOG_KEY, true))
 	_gains = AudioBalance.load_data()
 	for sfx_name in SFX_NAMES:
 		var path: String = SFX_DIR + sfx_name + ".mp3"
@@ -46,14 +53,37 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
+	# 시작할 때 한 번: 소리 파일을 다 불러왔는지 (안 불러왔으면 import 문제예요)
+	var voice_count := 0
+	if voice_bank != null:
+		voice_count = voice_bank.reload()
+	_log("[SOUND] 효과음 %d/%d 불러옴 · 멘트 묶음 %d · 소리 %s" % [_streams.size(), SFX_NAMES.size(), voice_count, "켬" if enabled else "끔"])
+	if _streams.size() < SFX_NAMES.size():
+		push_warning("[SOUND] 효과음 파일을 못 불러왔어요. Godot 에서 프로젝트를 다시 열어 import 가 끝나게 해 주세요.")
+
+
+func set_log_enabled(value: bool) -> void:
+	log_enabled = value
+	SettingsStore.set_values("pocketball", {LOG_KEY: value})
+
+
+func _log(text: String) -> void:
+	log_lines.append(text)
+	if log_enabled:
+		print(text)
 
 
 ## 게임의 sfx_requested 에 이어요
 func play_sfx(sfx_name: String) -> void:
 	played_sfx.append(sfx_name)
 	_wait = SFX_LEAD
-	if not enabled or not _streams.has(sfx_name):
+	if not enabled:
+		_log("[SFX] %s (소리 꺼짐 S)" % sfx_name)
 		return
+	if not _streams.has(sfx_name):
+		_log("[SFX] %s (파일 없음!)" % sfx_name)
+		return
+	_log("[SFX] %s" % sfx_name)
 	var player := _players[_next]
 	_next = (_next + 1) % _players.size()
 	player.stream = _streams[sfx_name]
@@ -87,3 +117,10 @@ func _process(delta: float) -> void:
 	var next: Dictionary = queue.pop_front()
 	if speaker.call(next["when"], next["char"]):
 		spoken.append(next["when"])
+		var file := voice_bank.last_file if voice_bank != null else ""
+		_log("[VOICE] %s (%s)" % [file.get_basename() if file != "" else next["when"], next["char"]])
+	else:
+		var why := "멘트 없음"
+		if voice_bank != null and not voice_bank.enabled:
+			why = "F2 AI 음성이 꺼져 있어요"
+		_log("[VOICE] %s (%s) 못 했어요: %s" % [next["when"], next["char"], why])

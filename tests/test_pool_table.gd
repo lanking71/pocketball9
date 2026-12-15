@@ -106,7 +106,7 @@ func _run() -> void:
 
 	# 매트 크기에 비례
 	var small := PoolTable.new(Vector2(2210, 960))
-	check(small.table_rect().is_equal_approx(Rect2(450, 50, 1710, 860)), "작은 매트는 비례해서 줄어요")
+	check(small.table_rect().is_equal_approx(Rect2(450, 100, 1660, 760)), "작은 매트: 왼쪽은 비례, 위·아래·오른쪽은 포켓 여백(100mm)")
 
 	# 난이도별 맞힘 거리 141 / 106 / 81, 흩어지기 간격이 달라져요
 	var expected := [141.0, 106.0, 81.0]
@@ -133,6 +133,53 @@ func _run() -> void:
 	check(rect.has_point(spot) and spot.distance_to(rect.get_center() + Vector2(50, 0)) >= table.hit_distance() * 2.0, "free_spot: 다른 공과 안 겹치는 자리")
 	check(table.free_spot(rect.get_center(), {}) == rect.get_center(), "free_spot: 비어 있으면 가운데")
 
+	# 7-1: 작은 매트(시뮬레이터 3000x1000, 2000x1000)에서도 랙·포켓·흩어지기가 다 들어가요
+	for mat in [Vector2(4420, 1920), Vector2(3000, 1000), Vector2(2000, 1000)]:
+		var radii := []
+		for wanted in [PoolTable.RADIUS_AMATEUR, PoolTable.RADIUS_PRO, PoolTable.RADIUS_TOUR]:
+			var start := Vector3(300.0, mat.y / 2.0, 150.0)
+			var tb := PoolTable.new(mat, wanted, start)
+			var label := "매트 %dx%d 공 %.0f" % [int(mat.x), int(mat.y), wanted]
+			var trect := tb.table_rect()
+			radii.append(tb.ball_radius)
+			var m := PoolTable.edge_margin()
+			var pockets_ok := true
+			for pk in tb.pockets():
+				if pk.x - 80.0 < 0.0 or pk.y - 80.0 < 0.0 or pk.x + 80.0 > mat.x or pk.y + 80.0 > mat.y:
+					pockets_ok = false
+			check(pockets_ok, label + ": 포켓 원이 매트 안에 다 들어와요")
+			check(trect.position.y >= m - 0.01 and mat.y - trect.end.y >= m - 0.01 and mat.x - trect.end.x >= m - 0.01, label + ": 바깥 여백 >= 포켓 반지름+20")
+			check(tb.ball_radius <= wanted + 0.01 and tb.ball_radius * 2.0 <= (mat.y - 2.0 * m) / 6.5 + wanted * 0.0 + 0.01 or wanted > tb.ball_radius, label + ": 공 지름이 안쪽 세로÷6.5 이하")
+			var rk := tb.rack_positions()
+			var rk_ok := rk.size() == 15
+			var rack_free := true
+			for n in rk:
+				if not trect.grow(-tb.ball_radius + 0.5).has_point(rk[n]):
+					rk_ok = false
+				for pk in tb.pockets():
+					if rk[n].distance_to(pk) < 80.0 + tb.ball_radius:
+						rack_free = false
+			check(rk_ok, label + ": 랙 15개가 당구대 안에 있어요")
+			check(rack_free, label + ": 랙이 포켓과 안 겹쳐요")
+			var sc := tb.scatter_positions(7, range(1, 16))
+			var sc_ok := sc.size() == 15
+			for n in sc:
+				if not trect.has_point(sc[n]):
+					sc_ok = false
+				for other in sc:
+					if other != n and sc[n].distance_to(sc[other]) < tb.ball_radius * 2.0:
+						sc_ok = false
+			check(sc_ok, label + ": 흩어지기 15개 성공 (안 겹침)")
+			check(absf(tb.hit_distance() - (tb.ball_radius + 21.0)) < 0.01, label + ": hit_distance 는 공 크기를 따라가요")
+			# 출발 원이 왼쪽 포켓과 안 겹쳐요
+			for y in [trect.position.y, trect.end.y]:
+				check(Vector2(trect.position.x, y).distance_to(Vector2(start.x, start.y)) >= 80.0 + start.z, label + ": 출발 원과 왼쪽 포켓 안 겹침")
+		check(radii[0] > radii[1] and radii[1] > radii[2], "매트 %dx%d: 난이도 차이가 남아요 (%s)" % [int(mat.x), int(mat.y), str(radii)])
+	check(PoolTable.new(Vector2(4420, 1920), 120.0).ball_radius == 120.0, "기준 매트에서는 공 크기가 그대로예요")
+	check(PoolTable.new(Vector2(4420, 1920)).table_rect() == Rect2(900, 100, 3420, 1720), "기준 매트 당구대 자리는 그대로")
+	# 구석에 있는 출발 원이면 당구대를 오른쪽으로 밀어요
+	var pushed := PoolTable.new(Vector2(3000, 1000), 60.0, Vector3(600.0, 100.0, 150.0))
+	check(pushed.table_rect().position.x > 611.0, "출발 원이 포켓을 가리면 당구대를 오른쪽으로 밀어요")
 	print("통과 %d개, 실패 %d개" % [passed, failed])
 	if failed == 0:
 		print("모두 통과!")
