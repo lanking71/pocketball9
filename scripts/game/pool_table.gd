@@ -161,6 +161,29 @@ func hit_test(stop_mm: Vector2, balls: Dictionary) -> int:
 	return best
 
 
+## center 에서 가장 가까운 "다른 공과 안 겹치는" 빈 자리 (8번을 다시 놓을 때 써요)
+func free_spot(center: Vector2, balls: Dictionary) -> Vector2:
+	var gap := hit_distance() * 2.0 + SCATTER_EXTRA_GAP
+	var rect := table_rect()
+	var best := center
+	var best_distance := INF
+	var step := ball_radius
+	for ix in range(-30, 31):
+		for iy in range(-12, 13):
+			var p := center + Vector2(ix, iy) * step
+			if not rect.grow(-ball_radius - 10.0).has_point(p):
+				continue
+			var ok := true
+			for other in balls.values():
+				if p.distance_to(other) < gap:
+					ok = false
+					break
+			if ok and center.distance_to(p) < best_distance:
+				best = p
+				best_distance = center.distance_to(p)
+	return best
+
+
 ## 이 자리에서 가장 가까운 포켓 자리 (mm)
 func nearest_pocket(mm: Vector2) -> Vector2:
 	var best := Vector2.ZERO

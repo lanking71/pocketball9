@@ -31,6 +31,9 @@ var info_label := Label.new()
 var tracker_label := Label.new()
 var help_label := Label.new()
 var touch_layer := CanvasLayer.new()
+var status_label := RichTextLabel.new()  ## 사람 칸·스코어카드 (게임에 status_bbcode() 가 있을 때만)
+var player_buttons: Array[Button] = []
+var quit_button := Button.new()
 var balls_label := RichTextLabel.new()  ## 남은 공 줄 (게임에 balls_bbcode() 가 있을 때만)
 var restart_button := Button.new()
 var settings_button := Button.new()
@@ -102,6 +105,8 @@ func _build_mat() -> void:
 	tracker_client.mapping = mapping
 	game.mapping = mapping
 	mapping.changed.connect(game.relayout)
+	if game.has_signal("monitor_changed"):
+		game.connect("monitor_changed", _on_game_monitor_changed)
 	mat_view.set_mapping(mapping)
 	game.relayout()
 	input_source.add_child(mouse_simulator)
@@ -119,6 +124,11 @@ func _build_monitor() -> void:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.clip_text = true  # 안 그러면 글씨 칸이 아래로 늘어나요
 		add_child(label)
+	status_label.bbcode_enabled = true
+	status_label.scroll_active = false
+	status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status_label.add_theme_font_size_override("normal_font_size", 30)
+	add_child(status_label)
 	balls_label.bbcode_enabled = true
 	balls_label.scroll_active = false
 	balls_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -143,6 +153,20 @@ func _build_monitor() -> void:
 		button.add_theme_font_size_override("font_size", 46)
 		button.pressed.connect(pair[2])
 		touch_layer.add_child(button)
+	# 사람 수 1~4명 버튼, 그만두기 (임시: 캐릭터 고르기는 단계 5)
+	for count in range(1, 5):
+		var button := Button.new()
+		button.text = "%d명" % count
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size", 40)
+		button.pressed.connect(_on_player_count_pressed.bind(count))
+		touch_layer.add_child(button)
+		player_buttons.append(button)
+	quit_button.text = "✕ 그만두기"
+	quit_button.focus_mode = Control.FOCUS_NONE
+	quit_button.add_theme_font_size_override("font_size", 40)
+	quit_button.pressed.connect(_on_quit_pressed)
+	touch_layer.add_child(quit_button)
 	add_child(settings_menu)
 	control_window.visible = false
 	add_child(control_window)
@@ -231,6 +255,40 @@ func _update_balls_label() -> void:
 	balls_label.visible = game.has_method("balls_bbcode")
 	if balls_label.visible:
 		balls_label.text = game.call("balls_bbcode")
+	status_label.visible = game.has_method("status_bbcode")
+	if status_label.visible:
+		status_label.text = game.call("status_bbcode")
+	var has_players := game.has_method("set_player_count")
+	for i in player_buttons.size():
+		player_buttons[i].visible = has_players
+		var on: bool = has_players and game.get("player_count") == i + 1
+		player_buttons[i].text = ("●%d명" if on else "%d명") % (i + 1)
+	quit_button.visible = game.has_method("quit_match")
+
+
+func _on_player_count_pressed(count: int) -> void:
+	sounds.play("select")
+	ball_trail.clear()
+	ball_marker.visible = false
+	mat_view.clear_stop()
+	game.call("set_player_count", count)
+	_update_balls_label()
+
+
+func _on_quit_pressed() -> void:
+	sounds.play("turn")
+	ball_trail.clear()
+	ball_marker.visible = false
+	mat_view.clear_stop()
+	game.call("quit_match")
+	_update_balls_label()
+
+
+## 게임이 "모니터를 바꿔 주세요" 하고 알릴 때 (스코어카드가 끝나 다음 홀로 갈 때 등)
+func _on_game_monitor_changed(text: String) -> void:
+	if text != "":
+		info_label.text = text
+	_update_balls_label()
 
 
 func _restart() -> void:
@@ -438,15 +496,17 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 		stage = Rect2(40, 600, 1000, 480)
 		_place(title_label, Rect2(40, 40, 1000, 160))
 		_place(info_label, stage)
-		_place(balls_label, Rect2(20, 1120, 1040, 70))
-		_place(tracker_label, Rect2(40, 1480, 1000, 90))
-		_place(help_label, Rect2(40, 1590, 1000, 80))
+		_place(balls_label, Rect2(20, 1100, 1040, 60))
+		_place(status_label, Rect2(20, 1165, 1040, 280))
+		_place(tracker_label, Rect2(40, 1450, 1000, 40))
+		_place(help_label, Rect2(40, 1492, 1000, 40))
 		_miss_info.position = Vector2(40, 1680)
 	else:
 		stage = Rect2(360, 280, 1200, 440)
 		_place(title_label, Rect2(40, 30, 1840, 120))
 		_place(info_label, stage)
 		_place(balls_label, Rect2(260, 725, 1400, 52))
+		_place(status_label, Rect2(360, 160, 1200, 120))
 		_place(tracker_label, Rect2(40, 780, 1840, 70))
 		_place(help_label, Rect2(40, 860, 1840, 40))
 		_miss_info.position = Vector2(60, 920)
@@ -477,6 +537,7 @@ func _apply_control_window(count: int) -> void:
 
 
 func _place_buttons(screen: Vector2, portrait: bool) -> void:
+	_place_player_buttons(portrait)
 	if _control_on:
 		_place(restart_button, Rect2(510, 400, 900, 260))
 		_place(settings_button, Rect2(660, 720, 600, 130))
@@ -495,6 +556,22 @@ func _place_buttons(screen: Vector2, portrait: bool) -> void:
 	else:
 		_place(restart_button, Rect2(screen.x / 2.0 - 480, 950, 470, 100))
 		_place(settings_button, Rect2(screen.x / 2.0 + 10, 950, 470, 100))
+
+
+func _place_player_buttons(portrait: bool) -> void:
+	for i in player_buttons.size():
+		if _control_on:
+			_place(player_buttons[i], Rect2(510 + i * 230, 280, 210, 100))
+		elif portrait:
+			_place(player_buttons[i], Rect2(40 + i * 180, 1540, 170, 105))
+		else:
+			_place(player_buttons[i], Rect2(40, 300 + i * 110, 250, 100))
+	if _control_on:
+		_place(quit_button, Rect2(1450, 400, 360, 260))
+	elif portrait:
+		_place(quit_button, Rect2(770, 1540, 270, 105))
+	else:
+		_place(quit_button, Rect2(40, 750, 250, 100))
 
 
 func _place(control: Control, rect: Rect2) -> void:
