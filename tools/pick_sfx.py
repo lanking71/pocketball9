@@ -9,7 +9,10 @@ import sys
 import make_sfx as ms
 
 MAX_SECONDS = {"break": 1.0, "pocket": 0.8, "foul": 0.6, "miss": 0.5, "group": 0.8,
-               "win": 2.0, "runout": 3.0, "champion": 4.0}
+               "win": 2.0, "runout": 3.0, "champion": 4.0,
+               "bubble": 0.5, "rack": 0.5, "roll": 3.0, "hole_next": 1.0, "welcome": 2.5, "bgm": 30.0}
+# 끊김 없이 반복해야 하는 소리: 처음과 끝의 크기가 비슷해야 하고, 앞뒤 무음이 짧아야 해요
+LOOPS = ("bgm", "roll")
 LOUD = -35.0  # 이 아래는 "무음" (dBFS, 20ms 조각)
 
 
@@ -28,7 +31,10 @@ def analyze(path):
     peak = 20 * math.log10(max(ms._peak16(pcm), 1) / 32768.0)
     tail_end = levels[-3:] if len(levels) >= 3 else levels
     cut = max(tail_end) > -30.0  # 끝이 아직 큰 소리면 잘렸을 수 있어요
-    return {"len": total, "lead": first * 0.02, "tail": last * 0.02, "rms": rms, "peak": peak, "cut": cut}
+    head_db = sum(levels[:25]) / max(len(levels[:25]), 1)   # 처음 0.5초 평균
+    end_db = sum(levels[-25:]) / max(len(levels[-25:]), 1)  # 마지막 0.5초 평균
+    return {"len": total, "lead": first * 0.02, "tail": last * 0.02, "rms": rms, "peak": peak, "cut": cut,
+            "loop_gap": abs(head_db - end_db)}
 
 
 def score(name, a):
@@ -48,6 +54,9 @@ def score(name, a):
         s -= 10                                 # 너무 시끄러움
     if a["len"] < limit * 0.35:
         s -= 10                                 # 너무 짧음
+    if name in LOOPS:
+        s -= min(a["loop_gap"], 20.0) * 2.0     # 처음과 끝 크기가 다르면 반복할 때 툭 끊겨요
+        s += 15 if a["cut"] else 0              # 반복 소리는 끝이 큰 게 정상이라 잘림 감점을 되돌려요
     return s
 
 
@@ -56,7 +65,8 @@ def main():
     items = ms.load_list()
     data = ms.load_manifest()
     print("%-9s %-2s %5s %5s %5s %7s %7s %-4s %6s" % ("이름", "후보", "길이", "앞무음", "뒤무음", "평균dB", "피크dB", "잘림", "점수"))
-    for name in MAX_SECONDS:
+    only = [a for a in sys.argv[1:] if not a.startswith("--")]
+    for name in (only or MAX_SECONDS):
         best = None
         for letter in "abc":
             it = ms.find_item(data, name, letter)

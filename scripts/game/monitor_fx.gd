@@ -8,8 +8,8 @@ extends CanvasLayer
 ##       EIGHT_BALL 홀 승리 · RUN_OUT · BREAK_RUN · LAST 마지막 한 명 승리 · CHAMPION 우승 · CLEAR 모두 지우기
 
 const DURATIONS := {"GROUP": 1.4, "POCKET": 0.7, "FOUL": 1.3, "MISS": 0.9, "EARLY8": 1.5,
-	"EIGHT_BALL": 2.4, "RUN_OUT": 3.0, "BREAK_RUN": 3.2, "LAST": 1.8, "CHAMPION": 4.5}
-const CONFETTI := {"EIGHT_BALL": 90, "RUN_OUT": 130, "BREAK_RUN": 200, "LAST": 50, "CHAMPION": 220}
+	"EIGHT_BALL": 2.4, "START": 2.2, "RUN_OUT": 3.0, "BREAK_RUN": 3.2, "LAST": 1.8, "CHAMPION": 4.5}
+const CONFETTI := {"START": 80, "EIGHT_BALL": 90, "RUN_OUT": 130, "BREAK_RUN": 200, "LAST": 50, "CHAMPION": 220}
 const GOLD := Color(1.0, 0.85, 0.3)
 const RED := Color(1.0, 0.25, 0.25)
 const CONFETTI_COLORS := [Color("ffd24a"), Color("ff6b6b"), Color("6ec8ff"), Color("9dff9d"), Color("ff9ff3"), Color.WHITE]
@@ -145,6 +145,8 @@ func describe(entry: Dictionary) -> Dictionary:
 			return {"text": "FOUL", "color": RED, "face": p, "pose": "head", "size": 150, "sub": sub}
 		"MISS":
 			return {"text": "아쉬워요", "color": Color.WHITE, "face": -1, "pose": "idle", "size": 100, "sub": ""}
+		"START":
+			return {"text": "GAME START!", "color": GOLD, "face": p, "pose": "happy", "size": 150, "sub": "첫 브레이크는 %s!" % who}
 		"EARLY8":
 			return {"text": "EARLY 8…", "color": RED, "face": p, "pose": "head", "size": 140, "sub": "%s 탈락" % who}
 		"EIGHT_BALL":

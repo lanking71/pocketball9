@@ -26,6 +26,9 @@ var _hint: Label
 var _dim := PoolBackdrop.new()  ## 처음 메뉴 배경도 진행 화면과 같은 당구장 느낌
 var home_button: Button  ## "🏠 다른 게임 고르기" (런처에서 켜졌을 때만. 아니면 null)
 var _screen := Vector2(1080, 1920)
+## 방금 고른 친구가 통통 튀는 시간 (친구 id -> 남은 초)
+var _bounce: Dictionary = {}
+const BOUNCE_SECONDS := 0.5
 
 
 func _init() -> void:
@@ -43,6 +46,7 @@ func _init() -> void:
 	for id in SeaFriends.IDS:
 		var button := _button("", toggle.bind(id))
 		button.draw.connect(_draw_friend.bind(button, id))
+		button.set_meta("sfx", "bubble")  # 친구를 고를 때는 "퐁"
 		friend_buttons.append(button)
 	record_label = _label("", 34, Color(0.75, 0.9, 1.0))
 	last_button = _button("지난번 그대로", use_last)
@@ -77,7 +81,11 @@ func _draw_friend(button: Button, id: String) -> void:
 		button.draw_rect(Rect2(Vector2.ZERO, button.size), Color(PICKED, 0.25))
 		button.draw_rect(Rect2(Vector2.ZERO, button.size), PICKED, false, 6.0)
 	var r := minf(button.size.x * 0.27, button.size.y * 0.24)
-	SeaFriends.draw(button, id, Vector2(button.size.x / 2.0, button.size.y * 0.45), r, "happy" if number >= 0 else "idle")
+	var hop := 0.0
+	if _bounce.has(id):  # 방금 골랐으면 통통 튀어요
+		var k: float = 1.0 - float(_bounce[id]) / BOUNCE_SECONDS
+		hop = absf(sin(k * PI * 2.0)) * (1.0 - k) * button.size.y * 0.16
+	SeaFriends.draw(button, id, Vector2(button.size.x / 2.0, button.size.y * 0.45 - hop), r, "happy" if number >= 0 else "idle")
 	var title: String = SeaFriends.NAMES[id] + ("" if number < 0 else " %d번" % (number + 1))
 	button.draw_string_outline(ThemeDB.fallback_font, Vector2(0, button.size.y - 16.0), title, HORIZONTAL_ALIGNMENT_CENTER, button.size.x, 32, 8, Color.BLACK)
 	button.draw_string(ThemeDB.fallback_font, Vector2(0, button.size.y - 16.0), title, HORIZONTAL_ALIGNMENT_CENTER, button.size.x, 32, Color.WHITE)
@@ -109,6 +117,7 @@ func toggle(id: String) -> void:
 		picked.assign([id])
 	_refresh()
 	if not had and id in picked:
+		_bounce[id] = BOUNCE_SECONDS
 		friend_picked.emit(id)
 
 
@@ -205,6 +214,17 @@ func _arrange(wide: bool) -> void:
 func _place(control: Control, rect: Rect2) -> void:
 	control.position = rect.position
 	control.size = rect.size
+
+
+func _process(delta: float) -> void:
+	if _bounce.is_empty():
+		return
+	for id in _bounce.keys():
+		_bounce[id] -= delta
+		if _bounce[id] <= 0.0:
+			_bounce.erase(id)
+	for button in friend_buttons:
+		button.queue_redraw()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

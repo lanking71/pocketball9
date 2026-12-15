@@ -2,7 +2,7 @@
  "version": 1,
  "target_voice_db": -20.0,
  "sfx_offset_db": -3.0,
- "voice_gain_db": -1.6,
+ "voice_gain_db": -1.2,
  "sfx": {
   "flip": -2.8,
   "turn": -4.5,
@@ -16,10 +16,16 @@
   "group": -2.8,
   "win": -8.2,
   "runout": -7.3,
-  "champion": -6.0
+  "champion": -6.0,
+  "bubble": -8.4,
+  "rack": 4.2,
+  "roll": -15.2,
+  "hole_next": 12.0,
+  "welcome": -4.0,
+  "bgm": -3.7
  },
  "measured": {
-  "voice_median_db": -18.4,
+  "voice_median_db": -18.8,
   "sfx": {
    "flip": -20.2,
    "turn": -18.5,
@@ -33,7 +39,13 @@
    "group": -20.2,
    "win": -14.8,
    "runout": -15.7,
-   "champion": -17.0
+   "champion": -17.0,
+   "bubble": -14.6,
+   "rack": -27.2,
+   "roll": -7.8,
+   "hole_next": -35.2,
+   "welcome": -19.0,
+   "bgm": -19.3
   }
  }
 }

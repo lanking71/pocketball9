@@ -124,9 +124,11 @@ def chosen_path(name):
 
 # ---------------------------------------------------------------- ElevenLabs 부르기
 
-def generate(key, prompt, seconds, influence):
-    payload = json.dumps({"text": prompt, "duration_seconds": seconds,
-                          "prompt_influence": influence}).encode("utf-8")
+def generate(key, prompt, seconds, influence, loop=False):
+    body = {"text": prompt, "duration_seconds": seconds, "prompt_influence": influence}
+    if loop:
+        body["loop"] = True  # 끊김 없이 반복되는 소리 (배경 음악, 굴러가는 소리)
+    payload = json.dumps(body).encode("utf-8")
     req = urllib.request.Request("%s?output_format=%s" % (API, OUTPUT_FORMAT), data=payload, method="POST",
                                  headers={"xi-api-key": key, "Content-Type": "application/json",
                                           "Accept": "audio/mpeg"})
@@ -194,7 +196,7 @@ def run_generate(args, items):
                 make_dry_wav(path, it["name"], i, it["seconds"])
             else:
                 with open(path, "wb") as f:
-                    f.write(generate(args.key, it["prompt"], it["seconds"], influence))
+                    f.write(generate(args.key, it["prompt"], it["seconds"], influence, it["name"] in ("bgm", "roll")))
                 time.sleep(0.2)
             other = os.path.join(CAND_DIR, "%s_%s.%s" % (it["name"], letter, "mp3" if args.dry_run else "wav"))
             if os.path.exists(other):

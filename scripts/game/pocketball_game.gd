@@ -21,6 +21,10 @@ const CIRCLE_POINTS := 40
 const SCATTER_SECONDS := 1.0
 const SINK_SECONDS := 0.6
 const X_SECONDS := 1.5
+## 랙 놓기 연출 (볼링 핀 등장처럼): 공이 위에서 하나씩 떨어져 "딱" 놓여요
+const RACK_GAP := 0.12
+const RACK_FALL := 0.32
+const RACK_DROP_MM := 420.0
 ## 숫자 칸 (흰 동그라미) 크기: 공 반지름의 이만큼
 const NUMBER_DISC := 0.52
 const NUMBER_COLOR := Color(0.07, 0.07, 0.1)
@@ -76,6 +80,11 @@ var _phase_tween: Tween
 var _mat_seen := Vector2.ZERO
 var _pulse := 0.0
 var _x_ball := 0
+## 랙 놓기 연출: 시간(초, -1 이면 안 하는 중), 놓이는 순서, 놓인 공 수, 끝나면 GAME START 를 알릴지
+var _intro_t := -1.0
+var _intro_order: Array = []
+var _intro_landed := 0
+var _intro_announce := false
 ## 방금 친 사람 (규칙이 차례를 넘기기 전에 기억해 둬요)
 var _shooter := 0
 ## 매트 연출 목록 (흰 물결, 번쩍, X, 반짝, 테두리 깜빡). t 가 0보다 작으면 아직 시작 전 (기다리는 중)
@@ -168,6 +177,8 @@ func start_game(ids: Array) -> void:
 			friends.append(id)
 	player_count = clampi(friends.size() if friends.size() > 0 else player_count, 1, 4)
 	reset()
+	play_sfx("start")
+	_play_rack_intro(true)
 	monitor_changed.emit("%s 부터 브레이크! 공을 쳐 주세요" % name_of(0))
 
 
@@ -187,7 +198,49 @@ func _new_rack() -> void:
 	_save_balls()
 
 
+## 랙 공 15개가 하나씩 떨어져 놓이는 연출을 시작해요 (앞쪽 꼭짓점 공부터). announce 면 끝에 "GAME START!" 를 알려요.
+func _play_rack_intro(announce: bool) -> void:
+	_intro_order = balls.keys()
+	_intro_order.sort_custom(func(a, b):
+		var pa: Vector2 = balls[a]
+		var pb: Vector2 = balls[b]
+		return pa.x < pb.x or (is_equal_approx(pa.x, pb.x) and pa.y < pb.y))
+	_intro_t = 0.0
+	_intro_landed = 0
+	_intro_announce = announce
+	queue_redraw()
+
+
+func is_intro_running() -> bool:
+	return _intro_t >= 0.0
+
+
+## 연출을 바로 끝내요 (공이 멈췄을 때). 놓이는 소리는 건너뛰고 GAME START 만 알려요.
+func _finish_intro(announce_now := true) -> void:
+	if _intro_t < 0.0:
+		return
+	_intro_t = -1.0
+	if _intro_announce and announce_now:
+		effect.emit("START", {"player": rules.current})
+		voice_requested.emit("first", rules.current)
+	_intro_announce = false
+	queue_redraw()
+
+
+## 공 n 의 놓이는 모습: {show, drop, grow, alpha}
+func _intro_look(n: int) -> Dictionary:
+	if _intro_t < 0.0:
+		return {"show": true, "drop": 0.0, "grow": 1.0, "alpha": 1.0}
+	var index := _intro_order.find(n)
+	var k := clampf((_intro_t - index * RACK_GAP) / RACK_FALL, 0.0, 1.0)
+	if _intro_t - index * RACK_GAP < 0.0:
+		return {"show": false}
+	var e := 1.0 - k
+	return {"show": true, "drop": e * e * RACK_DROP_MM, "grow": 1.0 + 0.5 * e, "alpha": clampf(k * 3.0, 0.0, 1.0)}
+
+
 func _stop_animations() -> void:
+	_finish_intro(false)
 	for tween in _tweens:
 		if tween.is_valid():
 			tween.kill()
@@ -461,6 +514,9 @@ func _after_scorecard() -> void:
 		phase = "PLAY"
 		_new_rack()
 		last_stop = Vector2.INF
+		play_sfx("hole_next")
+		voice_requested.emit("hole_%d" % game_match.hole, -1)
+		_play_rack_intro(false)
 	queue_redraw()
 	monitor_changed.emit("%s" % ("게임이 끝났어요! R 로 다시 시작" if phase == "DONE" else "%d번째 홀! %s 부터 브레이크" % [game_match.hole, name_of(rules.current)]))
 
@@ -565,12 +621,21 @@ func _show_x() -> void:
 
 ## 움직이던 연출을 바로 끝난 모습으로 (다음 공이 멈췄을 때)
 func _snap_animations() -> void:
+	_finish_intro(true)  # 랙이 놓이는 도중에 공이 멈추면 바로 끝내요
 	_stop_animations()
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
 	var dirty := false
+	if _intro_t >= 0.0:
+		_intro_t += delta
+		while _intro_landed < _intro_order.size() and _intro_t >= _intro_landed * RACK_GAP + RACK_FALL:
+			_intro_landed += 1
+			play_sfx("rack")  # 공이 놓일 때마다 "딱"
+		if _intro_landed >= _intro_order.size():
+			_finish_intro()
+		dirty = true
 	if phase == "PLAY" and rules.broken and visible:
 		_pulse += delta
 		dirty = true
@@ -694,7 +759,10 @@ func _draw() -> void:
 		_new_rack()
 	_draw_table()
 	for n in balls:
-		_draw_ball(n, _shown_pos(n, balls[n]))
+		var look := _intro_look(n)
+		if not look["show"]:
+			continue
+		_draw_ball(n, _shown_pos(n, balls[n]) - Vector2(0, look["drop"]), look["grow"], look["alpha"])
 	for n in _ghosts:
 		_draw_ball(n, _shown_pos(n, _ghosts[n]))
 	for n in _sinking:

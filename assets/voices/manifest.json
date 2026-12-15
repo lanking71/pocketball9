@@ -2129,6 +2129,379 @@
      "dry": false
     }
    ]
+  },
+  {
+   "when": "welcome",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "welcome__dolphin__1.mp3",
+     "text": "포켓볼 퍼팅에 오신 걸 환영해요!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hello",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "hello__penguin__1.mp3",
+     "text": "펭귄이야, 잘 부탁해!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "hello__penguin__2.mp3",
+     "text": "내가 펭귄이야, 같이 하자!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hello",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "hello__seal__1.mp3",
+     "text": "물개야, 잘 부탁해!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "hello__seal__2.mp3",
+     "text": "내가 물개야, 신난다!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hello",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "hello__turtle__1.mp3",
+     "text": "거북이야, 잘 부탁해.",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "hello__turtle__2.mp3",
+     "text": "느긋한 거북이야, 반가워.",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hello",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "hello__octopus__1.mp3",
+     "text": "문어야, 잘 부탁해!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "hello__octopus__2.mp3",
+     "text": "내가 문어야, 반가워!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hello",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "hello__dolphin__1.mp3",
+     "text": "돌고래야, 잘 부탁해!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "hello__dolphin__2.mp3",
+     "text": "내가 돌고래야, 신난다!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hello",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "hello__crab__1.mp3",
+     "text": "꽃게야, 잘 부탁해!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "hello__crab__2.mp3",
+     "text": "내가 꽃게야, 한판 붙자!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hello",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "hello__seahorse__1.mp3",
+     "text": "해마예요, 잘 부탁해요!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "hello__seahorse__2.mp3",
+     "text": "저는 해마예요, 반가워요!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hello",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "hello__whale__1.mp3",
+     "text": "아기고래야, 잘 부탁해!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "hello__whale__2.mp3",
+     "text": "내가 아기고래야, 안녕!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "first_penguin",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "first_penguin__all__1.mp3",
+     "text": "게임 시작! 첫 브레이크는 펭귄!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "first_seal",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "first_seal__all__1.mp3",
+     "text": "게임 시작! 첫 브레이크는 물개!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "first_turtle",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "first_turtle__all__1.mp3",
+     "text": "게임 시작! 첫 브레이크는 거북이!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "first_octopus",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "first_octopus__all__1.mp3",
+     "text": "게임 시작! 첫 브레이크는 문어!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "first_dolphin",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "first_dolphin__all__1.mp3",
+     "text": "게임 시작! 첫 브레이크는 돌고래!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "first_crab",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "first_crab__all__1.mp3",
+     "text": "게임 시작! 첫 브레이크는 꽃게!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "first_seahorse",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "first_seahorse__all__1.mp3",
+     "text": "게임 시작! 첫 브레이크는 해마!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "first_whale",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "first_whale__all__1.mp3",
+     "text": "게임 시작! 첫 브레이크는 아기고래!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_2",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "hole_2__all__1.mp3",
+     "text": "2번째 홀!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_3",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "hole_3__all__1.mp3",
+     "text": "3번째 홀!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_4",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "hole_4__all__1.mp3",
+     "text": "4번째 홀!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_5",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "hole_5__all__1.mp3",
+     "text": "5번째 홀!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_6",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "hole_6__all__1.mp3",
+     "text": "6번째 홀!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_7",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "hole_7__all__1.mp3",
+     "text": "7번째 홀!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_8",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "hole_8__all__1.mp3",
+     "text": "8번째 홀!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_9",
+   "hand": "",
+   "char": "all",
+   "files": [
+    {
+     "file": "hole_9__all__1.mp3",
+     "text": "9번째 홀!",
+     "voice_id": "onwK4e9ZLuTAKqWW03F9",
+     "dry": false
+    }
+   ]
   }
  ]
 }

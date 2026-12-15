@@ -34,6 +34,8 @@ var help_label := Label.new()
 var touch_layer := CanvasLayer.new()
 var status_label := RichTextLabel.new()  ## 사람 칸·스코어카드 (게임에 status_bbcode() 가 있을 때만)
 var quit_button := Button.new()
+var button_sounds := ButtonSounds.new()  ## 모든 버튼에 누름 소리
+var _welcomed := false  ## 환영 소리는 켤 때 한 번만
 var pocket_audio := PocketAudio.new()  ## 포켓볼 효과음·캐릭터 멘트 (줄 서서)
 var monitor_fx := MonitorFx.new()  ## 모니터 연출: 큰 글씨·표정·폭죽·날아가는 공
 var setup := SetupScreen.new()  ## 처음 메뉴: 인원과 바다 친구 고르기
@@ -76,6 +78,7 @@ func _ready() -> void:
 	title_label.text = game.title()
 	_setup_launcher()
 	_update_balls_label()
+	button_sounds.watch(self)  # 모든 버튼(나중에 생기는 것도)에 누름 소리
 	_open_setup()
 	_apply_window_mode.call_deferred()
 
@@ -92,7 +95,7 @@ func _setup_launcher() -> void:
 	LauncherLink.clear_before_quit()  # 장면을 다시 불러와도 예전 등록이 남지 않게
 	LauncherLink.on_before_quit(display.save)
 	LauncherLink.on_before_quit(tracker_client.close)
-	LauncherLink.press_sound = func(): sounds.play("select")
+	LauncherLink.press_sound = func(): pass  # 버튼 소리는 ButtonSounds 가 내요
 	setup.add_home_button()  # 처음 메뉴 왼쪽 위의 🏠 버튼 (쪽지가 없으면 안 생겨요)
 	# 처음 메뉴가 보이는 동안만 3분을 세요. 게임을 하는 중에는 세지 않아요.
 	launcher_idle = LauncherLink.watch_idle(self, func() -> bool: return setup.visible)
@@ -117,6 +120,7 @@ func _build_mat() -> void:
 		pocket_audio.game = game
 		pocket_audio.voice_bank = voice_bank
 		game.connect("sfx_requested", pocket_audio.play_sfx)
+		setup.friend_picked.connect(func(id): pocket_audio.say_char("hello", id))  # 퐁 다음에 그 친구의 인사
 		game.connect("voice_requested", pocket_audio.say)
 	if game is PocketballGame:
 		pool_view.attach(game)
@@ -175,6 +179,8 @@ func _build_monitor() -> void:
 	add_child(setup)
 	add_child(monitor_fx)
 	add_child(pocket_audio)
+	button_sounds.sounds = pocket_audio
+	add_child(button_sounds)
 	setup.start_requested.connect(_on_setup_start)
 	setup.start_button.set_meta("sfx", "")
 	quit_button.text = "✕ 그만두기"
@@ -189,7 +195,6 @@ func _build_monitor() -> void:
 	game_settings_button.pressed.connect(func(): game_settings_panel.visible = not game_settings_panel.visible)
 	touch_layer.add_child(game_settings_button)
 	game_settings_panel.cycle_pressed.connect(func(key: String):
-		sounds.play("select")
 		game.call("cycle_setting", key))
 	touch_layer.add_child(game_settings_panel)
 	settings_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -231,6 +236,11 @@ func _connect_signals() -> void:
 	input_source.ball_moved.connect(func(point, _s): ball_trail.add_point(point))
 	input_source.ball_path.connect(func(path, _s): ball_trail.finish(path))
 	input_source.ball_track_cancelled.connect(func(_s): ball_trail.clear())
+	# 공이 굴러가는 동안 굴러가는 소리 (볼링 roll 처럼). 멈추거나 놓치면 꺼요.
+	input_source.ball_track_started.connect(func(_s): pocket_audio.start_roll())
+	input_source.ball_stopped.connect(func(_p, _s): pocket_audio.stop_roll())
+	input_source.ball_lost.connect(func(_s): pocket_audio.stop_roll())
+	input_source.ball_track_cancelled.connect(func(_s): pocket_audio.stop_roll())
 
 
 # ---------- 게임 흐름 ----------
@@ -324,6 +334,14 @@ func _extend_settings_menu() -> void:
 	log_check.toggled.connect(func(on: bool): pocket_audio.set_log_enabled(on))
 	box.add_child(log_check)
 	box.move_child(log_check, at)
+	at += 1
+	var bgm_check := CheckBox.new()
+	bgm_check.text = "배경 음악 켜기 (처음 메뉴에서 크게, 게임 중에는 아주 작게)"
+	bgm_check.add_theme_font_size_override("font_size", 26)
+	bgm_check.button_pressed = pocket_audio.bgm_enabled
+	bgm_check.toggled.connect(func(on: bool): pocket_audio.set_bgm_enabled(on))
+	box.add_child(bgm_check)
+	box.move_child(bgm_check, at)
 	settings_menu.visibility_changed.connect(_sync_game_settings_ui)
 
 
@@ -342,6 +360,12 @@ func _sync_game_settings_ui() -> void:
 ## 처음 메뉴를 열어요 (게임 시작 전, 그만두기)
 func _open_setup() -> void:
 	pocket_audio.clear()
+	pocket_audio.stop_roll()
+	pocket_audio.set_bgm("menu")  # 처음 메뉴: 당구장 느낌 배경 음악
+	if not _welcomed:  # 켤 때 한 번: 환영 소리 + 멘트
+		_welcomed = true
+		pocket_audio.play_sfx("welcome")
+		pocket_audio.say_char("welcome", "dolphin")
 	ball_trail.clear()
 	ball_marker.visible = false
 	mat_view.clear_stop()
@@ -355,7 +379,8 @@ func _open_setup() -> void:
 
 ## 처음 메뉴에서 "게임 시작": 고른 친구들로 새 게임
 func _on_setup_start(count: int, friends: Array) -> void:
-	sounds.play("select")
+	pocket_audio.clear()  # 친구 인사 멘트가 남아 있으면 끊고 새로 시작
+	pocket_audio.set_bgm("game")  # 배경 음악은 게임 중에는 아주 작게
 	setup.visible = false
 	input_source.blocked = false
 	ball_trail.clear()
@@ -368,7 +393,6 @@ func _on_setup_start(count: int, friends: Array) -> void:
 ## 그만두기: 처음 메뉴로. 런처에서 켜졌고 우승 화면이면 "다른 게임 고르기" (끄기)
 func _on_quit_pressed() -> void:
 	if _launcher_champion():
-		sounds.play("select")
 		LauncherLink.quit_to_launcher(get_tree())
 		return
 	sounds.play("turn")
@@ -389,10 +413,8 @@ func _on_game_monitor_changed(text: String) -> void:
 
 func _restart() -> void:
 	if setup.visible:
-		sounds.play("select")
 		return
 	if _launcher_champion():
-		sounds.play("select")
 		_open_setup()  # 우승 화면에서는 "같은 게임 또 하기" = 처음 메뉴로
 		return
 	sounds.play("turn")
@@ -438,7 +460,7 @@ func _handle_key(event: InputEvent) -> void:
 			info_label.text = "음성 안내를 켰어요" if on else "음성 안내를 껐어요"
 		KEY_S:
 			var sound_on := sounds.toggle()
-			pocket_audio.enabled = sound_on
+			pocket_audio.set_enabled(sound_on)
 			info_label.text = "소리 켰어요" if sound_on else "소리 껐어요"
 		_:
 			if calibration.active:

@@ -46,6 +46,8 @@ func _run() -> void:
 		if line == "" or line.begins_with("#") or line.begins_with("언제,"):
 			continue
 		var cells := line.split(",", true, 2)
+		if not WHEN.has(cells[0]):
+			continue  # 처음 메뉴·게임 시작 멘트(7-3)는 아래에서 따로 봐요
 		pairs["%s|%s" % [WHEN[cells[0]], CHARS[cells[1]]]] = true
 	check(pairs.size() == 14 * 8, "사건 14개 × 캐릭터 8마리 = 112칸 (지금 %d)" % pairs.size())
 	var missing := 0
@@ -60,6 +62,15 @@ func _run() -> void:
 				missing += 1
 				print("    파일 없음: ", item["file"])
 	check(missing == 0, "모든 (사건 × 캐릭터) 멘트 파일(2개씩)이 있어요")
+	# 7-3: 처음 메뉴·게임 시작 소리와 멘트
+	for sfx_name in PocketAudio.MENU_NAMES + ["roll", "bgm"]:
+		check(ResourceLoader.exists("res://assets/sounds/%s.mp3" % sfx_name), "7-3 소리 파일 %s.mp3" % sfx_name)
+	check(index.has("welcome|dolphin"), "환영 멘트(돌고래)")
+	for friend_id in CHARS.values():
+		check(index.get("hello|" + friend_id, []).size() >= 2, "친구 인사 멘트 2개: " + friend_id)
+		check(index.has("first_%s|all" % friend_id), "게임 시작 멘트 first_" + friend_id)
+	for n in range(2, 10):
+		check(index.has("hole_%d|all" % n), "홀 알림 멘트 hole_%d" % n)
 	check(FileAccess.file_exists("res://launcher/voice_start.mp3"), "런처 소리 launcher/voice_start.mp3")
 
 	# 3) 멘트 줄 서기: 한 멘트가 끝나야 다음이 나와요
@@ -77,7 +88,7 @@ func _run() -> void:
 	audio.is_speaking = func() -> bool: return speaking["on"]
 	audio.play_sfx("pocket")
 	check(audio.log_lines.has("[SFX] pocket"), "소리 로그에 [SFX] pocket 한 줄이 찍혀요")
-	check(audio.log_lines.any(func(l): return l.begins_with("[SOUND] 효과음 8/8")), "시작 로그: 효과음 8/8 불러옴")
+	check(audio.log_lines.any(func(l): return l.begins_with("[SOUND] 효과음 15/15")), "시작 로그: 효과음 15/15 불러옴")
 	audio.queue.append({"when": "pocket", "char": "penguin"})
 	audio.queue.append({"when": "foul", "char": "seal"})
 	audio.queue.append({"when": "free_ball", "char": "turtle"})
@@ -128,6 +139,37 @@ func _run() -> void:
 	whens = voices.map(func(v): return v[0])
 	check(whens.has("foul") and whens.has("free_ball"), "파울 → foul·free_ball 멘트 (%s)" % str(whens))
 	check(main.pocket_audio.played_sfx.has("foul"), "pocket_audio 가 foul 효과음을 받았어요")
+	# 7-3: 효과음을 말하는 동안 줄이기 (duck), 굴러가는 소리, 배경 음악
+	var a2 := PocketAudio.new()
+	root.add_child(a2)
+	await process_frame
+	var talk := {"on": false}
+	a2.is_speaking = func() -> bool: return talk["on"]
+	talk["on"] = true
+	await process_frame
+	await process_frame
+	check(a2.ducked, "캐릭터가 말하면 효과음을 줄여요 (duck)")
+	talk["on"] = false
+	await process_frame
+	await process_frame
+	check(not a2.ducked, "말이 끝나면 되돌려요")
+	a2.start_roll()
+	check(a2.rolling_sound(), "공이 굴러가면 굴러가는 소리가 나요")
+	a2.stop_roll()
+	check(not a2.rolling_sound(), "멈추면 굴러가는 소리를 꺼요")
+	a2.set_bgm("menu")
+	check(a2.is_bgm_playing() and a2.log_lines.any(func(l): return l.begins_with("[BGM] 시작")), "처음 메뉴 배경 음악이 켜져요 ([BGM] 로그)")
+	a2.set_bgm("game")
+	check(a2.log_lines.any(func(l): return l.contains("작게 (게임 중)")), "게임 중에는 배경 음악이 작아져요")
+	a2.set_enabled(false)
+	check(not a2.is_bgm_playing(), "소리를 끄면(S) 배경 음악도 꺼요")
+	check(ButtonSounds.sound_for(Button.new()) == "select", "버튼 기본 소리는 select")
+	var cancel_button := Button.new()
+	cancel_button.text = "그만두기"
+	check(ButtonSounds.sound_for(cancel_button) == "cancel", "그만두기 버튼은 cancel 소리")
+	var friend_button := Button.new()
+	friend_button.set_meta("sfx", "bubble")
+	check(ButtonSounds.sound_for(friend_button) == "bubble", "친구 버튼은 bubble 소리")
 	print("통과 %d개, 실패 %d개" % [passed, failed])
 	if failed == 0:
 		print("모두 통과!")

@@ -58,7 +58,14 @@ WHEN_NAMES = {
     "브레이크": "break", "색깔공": "group_solid", "띠공": "group_stripe", "넣음": "pocket", "연속": "combo",
     "파울": "foul", "프리볼": "free_ball", "미스": "miss", "8번준비": "eight_ready", "8번일찍": "early8",
     "홀승리": "hole_win", "런아웃": "run_out", "우승": "champion",
+    # 처음 메뉴·게임 시작 (7-3)
+    "환영": "welcome", "인사": "hello",
 }
+for _kr, _id in (("펭귄", "penguin"), ("물개", "seal"), ("거북이", "turtle"), ("문어", "octopus"),
+                 ("돌고래", "dolphin"), ("꽃게", "crab"), ("해마", "seahorse"), ("아기고래", "whale")):
+    WHEN_NAMES["첫브레이크_" + _kr] = "first_" + _id   # "게임 시작! 첫 브레이크는 ○○!" (진행자 목소리)
+for _n in range(2, 10):
+    WHEN_NAMES["홀_%d" % _n] = "hole_%d" % _n          # "N번째 홀!"
 LAUNCHER_VOICE = "돌고래"  # 런처 "포켓볼 퍼팅!" 은 밝은 바다 친구 목소리로
 
 
