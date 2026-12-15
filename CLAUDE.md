@@ -14,7 +14,7 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
 - 매트에 당구대와 공 15개(그림)를 그리고, 볼트래커의 **멈춘 자리**가 어느 공 위인지로 판정해요. 공이 굴러가는 걸 계산하지 않아요.
 - **사용자 규칙** (PLAN 6번 맨 위, 블로그보다 우선): ① 1~7 색깔공 / 8 까만 공 / 9~15 띠공 ② 1~4명 각자 ③ 처음 넣은 공 종류가 내 종류, 이후 내 종류를 넣을 때만 계속 침
   ④ 같은 종류 여럿이면 7개를 나눠 넣음 ⑤ **8번을 넣는 사람이 홀 승자**, 8번은 내 종류 7개가 (누가 넣었든) 다 들어간 사람만 ⑥ 한 게임 9홀 고정.
-- **단계 하나씩만** 해요 (PLAN 11번 표). 지금 **단계 7-2·7-3 끝**: `PoolTable`(당구대 계산), `EightBallRules`(한 홀의 규칙: 종류·차례·파울·프리볼·8번·탈락), `PoolMatch`(9홀 점수·윈너 브레이크),
+- **단계 하나씩만** 해요 (PLAN 11번 표). 지금 **단계 8 끝(버전 1.0.0, 현장 시험 남음)**. 앞 단계 7-2·7-3: `PoolTable`(당구대 계산), `EightBallRules`(한 홀의 규칙: 종류·차례·파울·프리볼·8번·탈락), `PoolMatch`(9홀 점수·윈너 브레이크),
   `PocketballGame`(그리기·연출·규칙 결과를 글자로), 모니터 사람 칸·스코어카드, 터치 메뉴 1~4명·그만두기. 
   게임 설정 4개(`PocketSettings`: 난이도·초보 모드·연속 제한·프리볼 방식)는 `SettingsStore` [pocketball] 에 저장하고, F2 설정 화면(main.gd 가 만들어진 메뉴에 칸을 끼움, scripts/core 는 안 고침)과 터치 "🎱 게임 설정"(`GameSettingsPanel`)이 같은 값을 바꿔요. 난이도를 홀 도중에 바꾸면 다음 홀부터. 
   **바다 친구 8마리**(penguin seal turtle octopus dolphin crab seahorse whale)는 다트 폴더에서 가져왔어요 (볼링과 그림이 똑같아요): `assets/characters/`(보통·_happy·_sad 3장씩, `src/` SVG),
@@ -32,6 +32,7 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
   `tools/mock_golf_tracker.py --mat 3000x1000` 으로 작은 매트를 시험해요.
   **공 크기(7-2 뒤 키움)**: 지름 아마추어 360 / 프로 255 / 투어프로 180mm (`PoolTable.RADIUS_*`). 작은 매트는 "세모 랙 5줄이 당구대 세로에 들어가는 크기"(`max_fit_radius`, 5% 걸침 봐줌, 맨 뒷줄 모서리 공이 포켓과 안 겹침)까지 비율로 줄여요. 맞힘 거리는 공 반지름 + 21. 작은 당구대(`LiveTable`)는 F2 "매트 180도 돌리기"를 따라 돌아요.
   **볼트래커 결과 받는 규칙**: golf_traker 의 RESULT 는 "처음 메뉴·시작 연출이 아닐 때 시작한 굴림(TRACK START)" 뒤에 온 것만 친 공으로 받아요(`main.gd` `_track_live`). 출발 원 안에서 멈춘 공은 안 세고, 새 홀·처음부터·처음 메뉴 때 남은 신호를 비워요. 마우스 시험은 그대로예요. 시험: `tests/test_early_result.gd`.
+  **단계 8**: `launcher/cover.png`·`preview.png` 는 `godot --path . -s res://tools/make_cover.gd` 로 코드로 그려요 (글자 없음). 내보내기 = `D:\pocketball9_release` (런처 /bundle 이 찾는 폴더), 설명서 `docs/MANUAL.md`, 현장 시험표 `docs/FIELD_TEST.md`. 처음 메뉴에 난이도 버튼 3개(F2 와 같은 값).
   **7-2 모니터 디자인 (하네스 부품 + 당구 테마)**: `scripts/core/show/`(템플릿 부품 그대로)와 새 `sound_board.gd`·`docs/MONITOR_DESIGN.md`·`/show-check` 를 들여왔어요. 이 게임이 얹은 것:
   `PoolTheme`(테마: 짙은 당구장 색·노란 조명·선수 4색) · `PoolBackdrop`(ThemedBackdrop 상속: 초록 갓 조명 3개·나무 허리벽+금색 띠·분홍 네온 "8 BALL") ·
   `LiveTable`(LiveViewBase 상속: 작은 당구대. 매트와 같은 mm 로 공을 그리고 골프공 꼬리, 넣은 공은 포켓으로 굴러감) · `PoolView`(시안 배치: 제목·HOLE 배지·작은 당구대·차례 큰 칸·사람 카드(세로 카드)·남은 공 줄, "N연속!" 기울어진 글씨) ·
