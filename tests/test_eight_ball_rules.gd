@@ -172,6 +172,38 @@ func _run() -> void:
 
 	_option_tests()
 	_match_tests()
+	# RUN_OUT: 한 차례에 내 종류를 모두 넣고 8번까지
+	r = EightBallRules.new(2)
+	r.break_shot(true, [])          # 아무것도 안 들어감 → P2 차례
+	r.shot(3)                       # P2 가 3번(단색) 넣음 → 종류 정해짐, 계속
+	var cur := r.current
+	for n in [1, 2, 4, 5, 6, 7]:
+		r.shot(n)
+	ev = r.shot(8)
+	check(r.winner == cur and has_event(ev, "RUN_OUT") and not has_event(ev, "BREAK_AND_RUN"), "RUN_OUT: 한 차례에 8번까지")
+	# 중간에 미스해서 차례가 넘어갔다 돌아오면 RUN_OUT 이 아니에요 (한 차례가 끊김)
+	r = EightBallRules.new(2)
+	r.break_shot(true, [])
+	cur = r.current
+	r.shot(3)
+	r.shot(0)                       # 미스 → 차례 넘김
+	r.shot(0)                       # 상대도 미스 → 다시 내 차례
+	for n in [1, 2, 4, 5, 6, 7]:
+		r.shot(n)
+	ev = r.shot(8)
+	check(r.winner == cur and has_event(ev, "RUN_OUT"), "RUN_OUT: 새 차례에 남은 공을 다 넣으면 인정")
+	# BREAK_AND_RUN: 브레이크에서 공이 들어가고 이어서 8번까지 한 차례
+	r = EightBallRules.new(2)
+	r.break_shot(true, [3])
+	for n in [1, 2, 4, 5, 6, 7]:
+		r.shot(n)
+	ev = r.shot(8)
+	check(has_event(ev, "BREAK_AND_RUN") and not has_event(ev, "RUN_OUT"), "BREAK_AND_RUN: 브레이크부터 한 차례")
+	# 8번만 넣고 이기는 경우: 그 차례에 넣은 공이 있으면 RUN_OUT, 파울 뒤에는 아님
+	r = EightBallRules.new(2)
+	r.break_shot(true, [3])
+	r.shot(10)                      # 파울 (다른 종류) → 차례 넘김, 기록 끊김
+	check(r.turn_pockets == 0 and not r.turn_is_break, "파울하면 한 차례 기록이 지워져요")
 	print("통과 %d개, 실패 %d개" % [passed, failed])
 	if failed == 0:
 		print("모두 통과!")

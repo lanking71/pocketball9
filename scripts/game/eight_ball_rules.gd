@@ -9,6 +9,7 @@ extends RefCounted
 ##   POCKET(ball, player)  GROUP_SET(player, group_set)  FOUL(player, kind)  MISS(player)
 ##   FREE_BALL(player = 프리볼 받는 사람)  FREE_RETRY(player = 한 번 더 치는 사람)
 ##   ELIMINATED(player, reason)  HOLE_WIN(player)  HOLE_FAIL(player, 혼자 칠 때 8번 일찍)
+##   RUN_OUT(player = 한 차례에 내 종류 남은 공과 8번을 모두 넣고 이김)  BREAK_AND_RUN(player = 브레이크부터 8번까지 한 차례에 끝냄)
 ##   STREAK_LIMIT(player, count = 연속 제한에 걸려 차례 넘김)  TURN(player = 다음 차례)  RESPOT_EIGHT(브레이크에 들어간 8번을 다시 놓아야 해요)
 
 const NONE := "NONE"
@@ -47,6 +48,10 @@ var max_streak := 0
 var free_anywhere := false
 ## 이번 차례에 연속으로 넣은 공 수 (브레이크는 안 세요)
 var streak := 0
+## 이번 차례에 넣은 공 수 (브레이크로 들어간 공도 세요). 차례가 끝나거나 실수하면 0
+var turn_pockets := 0
+## 이번 차례가 브레이크에서 이어진 차례인지 (BREAK_AND_RUN 판정용)
+var turn_is_break := false
 
 
 func _init(count: int = 2) -> void:
@@ -74,6 +79,8 @@ func start_hole(breaker: int, count: int = 0, keep_shots := false) -> void:
 	failed = false
 	broken = false
 	streak = 0
+	turn_pockets = 0
+	turn_is_break = false
 
 
 static func group_of(n: int) -> String:
@@ -158,7 +165,8 @@ func break_shot(legal: bool, pocketed: Array) -> Array:
 			continue
 		on_table.erase(n)
 		any_in = true
-		events.append({"type": "POCKET", "ball": n, "player": p})
+		turn_pockets += 1
+		events.append({"type": "POCKET", "ball": n, "player": p, "streak": 0})
 		if first_group == NONE:
 			first_group = group_of(n)
 	if first_group != NONE and groups[p] == NONE:
@@ -175,6 +183,8 @@ func break_shot(legal: bool, pocketed: Array) -> Array:
 	free_ball = false
 	if not any_in:
 		_pass_turn(false, events)
+	else:
+		turn_is_break = true  # 브레이크에서 이어진 차례
 	return events
 
 
@@ -191,6 +201,7 @@ func shot(hit: int, foul_kind := "") -> Array:
 		_foul(kind, events)
 		return events
 	if hit == 0:
+		_turn_failed()
 		events.append({"type": "MISS", "player": p})
 		if free_ball and not free_anywhere:
 			free_ball = false
@@ -210,11 +221,12 @@ func shot(hit: int, foul_kind := "") -> Array:
 		return events
 	on_table.erase(hit)
 	free_ball = false
-	events.append({"type": "POCKET", "ball": hit, "player": p})
+	streak += 1
+	turn_pockets += 1
+	events.append({"type": "POCKET", "ball": hit, "player": p, "streak": streak})
 	if groups[p] == NONE:
 		groups[p] = group
 		events.append({"type": "GROUP_SET", "player": p, "group_set": group})
-	streak += 1
 	if max_streak > 0 and player_count > 1 and streak >= max_streak:
 		events.append({"type": "STREAK_LIMIT", "player": p, "count": streak})
 		_pass_turn(false, events)
@@ -222,6 +234,7 @@ func shot(hit: int, foul_kind := "") -> Array:
 
 
 func _redo_as_miss(events: Array, p: int) -> Array:
+	_turn_failed()
 	events.append({"type": "MISS", "player": p})
 	if free_ball and not free_anywhere:
 		free_ball = false
@@ -231,11 +244,22 @@ func _redo_as_miss(events: Array, p: int) -> Array:
 	return events
 
 
+## 실수(미스·파울)를 하면 "한 차례" 기록이 끊겨요
+func _turn_failed() -> void:
+	streak = 0
+	turn_pockets = 0
+	turn_is_break = false
+
+
 func _hit_eight(p: int, events: Array) -> void:
 	if can_hit_eight(p):
 		on_table.erase(8)
 		winner = p
-		events.append({"type": "POCKET", "ball": 8, "player": p})
+		events.append({"type": "POCKET", "ball": 8, "player": p, "streak": 0})
+		if turn_is_break:
+			events.append({"type": "BREAK_AND_RUN", "player": p})
+		elif turn_pockets >= 1:
+			events.append({"type": "RUN_OUT", "player": p})
 		events.append({"type": "HOLE_WIN", "player": p})
 		return
 	# 8번 일찍
@@ -252,6 +276,7 @@ func _hit_eight(p: int, events: Array) -> void:
 ## force_pass = true 면 프리볼 기회로도 못 막아요 (초보 모드의 8번 일찍).
 func _foul(kind: String, events: Array, force_pass := false) -> void:
 	var p := current
+	_turn_failed()
 	events.append({"type": "FOUL", "player": p, "kind": kind})
 	if player_count == 1:
 		return
@@ -287,6 +312,8 @@ func _pass_turn(give_free_ball: bool, events: Array) -> void:
 			break
 	current = next
 	streak = 0
+	turn_pockets = 0
+	turn_is_break = false
 	free_ball = give_free_ball
 	if give_free_ball:
 		events.append({"type": "FREE_BALL", "player": next})

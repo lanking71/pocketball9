@@ -6,6 +6,10 @@ extends MatGame
 
 ## 모니터에 알릴 일이 생겼어요. text 가 비어 있지 않으면 결과 글자로 보여 줘요.
 signal monitor_changed(text: String)
+## 모니터 연출을 해 달라고 알려요 (MonitorFx 가 줄 세워서 보여 줘요)
+signal effect(kind: String, data: Dictionary)
+## 소리를 내 달라고 알려요. 소리는 단계 7 에서 연결해요 (지금은 아무도 안 들어요).
+signal sfx_requested(sfx_name: String)
 
 ## 진짜 당구공 색 (1~7, 8). 9~15 는 1~7 과 같은 색 + 흰 띠.
 const BALL_COLORS := {
@@ -18,6 +22,9 @@ const CIRCLE_POINTS := 40
 const SCATTER_SECONDS := 1.0
 const SINK_SECONDS := 0.6
 const X_SECONDS := 1.5
+## 숫자 칸 (흰 동그라미) 크기: 공 반지름의 이만큼
+const NUMBER_DISC := 0.52
+const NUMBER_COLOR := Color(0.07, 0.07, 0.1)
 ## 가짜 볼트래커(tools/mock_golf_tracker.py)가 읽는 공 자리 파일 이름
 const MOCK_FILE := "mock_balls.json"
 const GROUP_NAMES := {"NONE": "아직", "SOLID": "색깔공", "STRIPE": "띠공"}
@@ -68,6 +75,8 @@ var _phase_tween: Tween
 var _mat_seen := Vector2.ZERO
 var _pulse := 0.0
 var _x_ball := 0
+## 매트 연출 목록 (흰 물결, 번쩍, X, 반짝, 테두리 깜빡). t 가 0보다 작으면 아직 시작 전 (기다리는 중)
+var _fx: Array[Dictionary] = []
 
 
 func _init() -> void:
@@ -90,6 +99,7 @@ func reset() -> void:
 		_phase_tween.kill()
 	phase = "PLAY"
 	last_stop = Vector2.INF
+	effect.emit("CLEAR", {})
 	game_match.start(player_count, settings.beginner)
 	_apply_rule_options()
 	_new_rack()
@@ -142,6 +152,11 @@ func relayout() -> void:
 	queue_redraw()
 
 
+## 소리 자리 (단계 7 에서 ElevenLabs 효과음을 연결해요): "break" "pocket" "foul" "miss" "win" "group"
+func play_sfx(sfx_name: String) -> void:
+	sfx_requested.emit(sfx_name)
+
+
 ## 처음 메뉴에서 인원과 바다 친구를 골랐어요 → 그 사람들로 처음부터 시작 (ids 는 치는 순서대로)
 func start_game(ids: Array) -> void:
 	friends.clear()
@@ -159,6 +174,7 @@ func _new_rack() -> void:
 	table = PoolTable.new(_mat_seen, settings.radius())
 	balls = table.rack_positions()
 	pocketed.clear()
+	_fx.clear()
 	pockets_by_player.clear()
 	for i in player_count:
 		pockets_by_player.append(0)
@@ -299,12 +315,61 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 				_show_x()
 				lines.append("8번 일찍… 다시 해 보세요")
 	_save_balls()
+	_emit_effects(events, broke)
 	monitor_changed.emit("")
 	if winner >= 0:
 		_end_hole(winner)
 	elif failed:
 		_retry_hole()
 	return {"text": "\n".join(lines), "hit": hit}
+
+
+## 규칙 이벤트 -> 모니터 연출(줄 세우기) + 매트 연출 + 소리 자리
+func _emit_effects(events: Array, broke: bool) -> void:
+	var win_kind := ""
+	var eight_in := false
+	for e in events:
+		if e["type"] == "RUN_OUT":
+			win_kind = "RUN_OUT"
+		elif e["type"] == "BREAK_AND_RUN":
+			win_kind = "BREAK_RUN"
+		elif e["type"] == "POCKET" and e["ball"] == 8:
+			eight_in = true
+	if broke:
+		play_sfx("break")
+	var free_next := -1
+	for e in events:
+		if e["type"] == "FREE_BALL":
+			free_next = e["player"]
+	for e in events:
+		var p: int = e.get("player", 0)
+		match e["type"]:
+			"GROUP_SET":
+				effect.emit("GROUP", {"player": p, "group": e["group_set"]})
+				_add_fx("sparkle", Vector2.ZERO, 1.0, 0.0, {"group": e["group_set"]})
+				play_sfx("group")
+			"POCKET":
+				if e["ball"] != 8:
+					effect.emit("POCKET", {"player": p, "ball": e["ball"], "streak": e.get("streak", 0)})
+					play_sfx("pocket")
+			"FOUL":
+				if last_stop != Vector2.INF:
+					_add_fx("xmark", last_stop, 0.8)
+				play_sfx("foul")
+				if e["kind"] != "EARLY_EIGHT":  # 8번 일찍은 아래 ELIMINATED 에서 따로 보여 줘요
+					effect.emit("FOUL", {"player": p, "kind": e["kind"], "next": free_next})
+			"MISS":
+				_add_fx("wobble", last_stop, 0.6)
+				play_sfx("miss")
+				effect.emit("MISS", {"player": p})
+			"ELIMINATED":
+				effect.emit("EARLY8", {"player": p, "break": e.get("reason", "") == "BREAK_EIGHT"})
+			"HOLE_WIN":
+				var kind := win_kind if win_kind != "" else ("EIGHT_BALL" if eight_in else "LAST")
+				effect.emit(kind, {"player": p})
+				play_sfx("win")
+				if eight_in:
+					_add_fx("border", Vector2.ZERO, 1.5, 0.5)
 
 
 func _foul_text(kind: String) -> String:
@@ -343,6 +408,9 @@ func _end_hole(winner: int) -> void:
 func _after_scorecard() -> void:
 	if game_match.finished:
 		phase = "DONE"
+		var winners: Array = game_match.winners()
+		effect.emit("CHAMPION", {"winners": winners})
+		play_sfx("win")
 	else:
 		game_match.next_hole()
 		phase = "PLAY"
@@ -368,6 +436,7 @@ func _scatter_for(events: Array) -> void:
 	var numbers: Array = balls.keys()
 	numbers.sort()
 	var target := table.scatter_positions(seed_value, numbers)
+	_add_fx("wave", table.rack_area()["center"], SCATTER_SECONDS)
 	_scatter_from = balls.duplicate()
 	var going: Array = []
 	var respot := false
@@ -379,6 +448,7 @@ func _scatter_for(events: Array) -> void:
 	balls = target.duplicate()
 	for n in going:
 		_ghosts[n] = balls[n]
+		_add_fx("flash", table.nearest_pocket(balls[n]), 0.5, SCATTER_SECONDS + SINK_SECONDS - 0.1)
 		balls.erase(n)
 		pocketed.append(n)
 		_count_pocket(events, n)
@@ -396,7 +466,7 @@ func _scatter_for(events: Array) -> void:
 		_scatter_from.clear()
 		for n in going:
 			if _ghosts.has(n):
-				_start_sink(n, _ghosts[n])
+				_start_sink(n, _ghosts[n], false)
 		_ghosts.clear())
 
 
@@ -419,8 +489,10 @@ func _pocket(n: int, player: int) -> void:
 	_start_sink(n, from)
 
 
-func _start_sink(n: int, from: Vector2) -> void:
+func _start_sink(n: int, from: Vector2, flash := true) -> void:
 	_sinking[n] = {"from": from, "to": table.nearest_pocket(from), "k": 0.0}
+	if flash:
+		_add_fx("flash", table.nearest_pocket(from), 0.5, SINK_SECONDS - 0.1)
 	var tween := create_tween()
 	_tweens.append(tween)
 	tween.tween_method(func(k: float):
@@ -451,9 +523,23 @@ func _snap_animations() -> void:
 
 
 func _process(delta: float) -> void:
+	var dirty := false
 	if phase == "PLAY" and rules.broken and visible:
 		_pulse += delta
+		dirty = true
+	if not _fx.is_empty():
+		for f in _fx:
+			f["t"] += delta
+		_fx = _fx.filter(func(f): return f["t"] < f["dur"])
+		dirty = true
+	if dirty:
 		queue_redraw()
+
+
+## 매트 연출 하나를 더해요. delay 초 뒤에 시작해요.
+func _add_fx(kind: String, pos: Vector2, dur: float, delay := 0.0, data: Dictionary = {}) -> void:
+	_fx.append({"kind": kind, "pos": pos, "t": -delay, "dur": dur, "data": data})
+	queue_redraw()
 
 
 # ---------- 모니터 글자 ----------
@@ -570,8 +656,9 @@ func _draw() -> void:
 		var eased := 1.0 - (1.0 - k) * (1.0 - k)
 		_draw_ball(n, sink["from"].lerp(sink["to"], eased), 1.0 - 0.7 * k, 1.0 - k)
 	_draw_hints()
+	_draw_fx()
 	if last_stop != Vector2.INF:
-		_draw_polygon_mm(_circle_mm(last_stop, 16.0), Color.WHITE)
+		_draw_polygon_mm(_circle_mm(last_stop + _wobble_offset(), 16.0), Color.WHITE)
 
 
 ## 지금 사람이 노릴 수 있는 공 둘레의 숨 쉬는 흰 고리, 8번 일찍 X, 프리볼 별
@@ -601,6 +688,60 @@ func _draw_hints() -> void:
 		else:
 			var start := mapping.start_circle()
 			_draw_star(Vector2(start.x, start.y - start.z - 170.0), 100.0)
+
+
+## 미스: 멈춘 자리 흰 점이 살짝 흔들려요
+func _wobble_offset() -> Vector2:
+	for f in _fx:
+		if f["kind"] == "wobble" and f["t"] >= 0.0:
+			var k: float = f["t"] / f["dur"]
+			return Vector2(sin(f["t"] * 45.0) * 30.0 * (1.0 - k), 0.0)
+	return Vector2.ZERO
+
+
+func _ring_px(center_mm: Vector2, r_mm: float, color: Color, width: float) -> void:
+	var points := _circle_mm(center_mm, r_mm)
+	var line := PackedVector2Array()
+	for p in points:
+		line.append(_px(p))
+	line.append(line[0])
+	draw_polyline(line, color, width)
+
+
+## 매트 연출: 흰 물결(브레이크), 포켓 번쩍, 파울 X, 종류 반짝, 승리 테두리 깜빡 (모두 흰색, 글자 없음)
+func _draw_fx() -> void:
+	for f in _fx:
+		if f["t"] < 0.0:
+			continue
+		var k: float = f["t"] / f["dur"]
+		var fade := 1.0 - k
+		match f["kind"]:
+			"wave":
+				_ring_px(f["pos"], lerpf(120.0, 1800.0, k), Color(1, 1, 1, 0.85 * fade), 10.0)
+				_ring_px(f["pos"], lerpf(60.0, 1400.0, k), Color(1, 1, 1, 0.5 * fade), 6.0)
+			"flash":
+				var r := lerpf(PoolTable.POCKET_DIAMETER * 0.6, PoolTable.POCKET_DIAMETER * 1.6, k)
+				_ring_px(f["pos"], r, Color(1, 1, 1, fade), 14.0)
+			"xmark":
+				var c: Vector2 = f["pos"]
+				var d := 110.0
+				var xa := minf(1.0, (1.0 - k) * 5.0)
+				draw_line(_px(c + Vector2(-d, -d)), _px(c + Vector2(d, d)), Color(1, 1, 1, xa), 14.0)
+				draw_line(_px(c + Vector2(-d, d)), _px(c + Vector2(d, -d)), Color(1, 1, 1, xa), 14.0)
+			"sparkle":
+				var group := String(f["data"].get("group", ""))
+				var blink := absf(sin(k * PI * 3.0)) * fade
+				for n in balls:
+					if EightBallRules.group_of(n) == group:
+						_ring_px(balls[n], table.ball_radius * (1.25 + 0.25 * blink), Color(1, 1, 1, 0.3 + 0.7 * blink), 9.0)
+			"border":
+				var blink := (sin(k * TAU * 3.0 - PI / 2.0) + 1.0) / 2.0
+				var t := table.table_rect()
+				var corners := PackedVector2Array([_px(t.position), _px(Vector2(t.end.x, t.position.y)), _px(t.end),
+					_px(Vector2(t.position.x, t.end.y)), _px(t.position)])
+				draw_polyline(corners, Color(1, 1, 1, blink), 22.0)
+				for pocket in table.pockets():
+					_ring_px(pocket, PoolTable.POCKET_DIAMETER * 0.9, Color(1, 1, 1, blink), 12.0)
 
 
 func _draw_star(center: Vector2, outer: float) -> void:
@@ -651,15 +792,31 @@ func _draw_ball(n: int, center: Vector2, grow := 1.0, alpha := 1.0) -> void:
 	_draw_polygon_mm(_circle_mm(center, r - rim), _fade(base, alpha))
 	if n > 8:
 		_draw_stripe(center, r - rim, alpha)
-		_draw_polygon_mm(_circle_mm(center, r * 0.5), _fade(base, alpha))
-	# 가운데 큰 흰 숫자
-	var size := mapping.mm_size_to_pixel(center, Vector2(r, r))
+	# 진짜 당구공처럼 가운데 작은 흰 동그라미 + 그 안에 어두운 숫자 (모든 공 똑같이)
+	var disc_mm := r * NUMBER_DISC
+	_draw_polygon_mm(_circle_mm(center, disc_mm), _fade(LINE_COLOR, alpha))
+	if n > 8:
+		var ring := PackedVector2Array()
+		for p in _circle_mm(center, disc_mm):
+			ring.append(_px(p))
+		ring.append(ring[0])
+		draw_polyline(ring, _fade(Color(0.3, 0.3, 0.35), alpha * 0.8), 2.0)
+	var px_per_mm := mapping.mm_size_to_pixel(center, Vector2(1000, 1000)).y / 1000.0
+	var layout := number_layout(n, r, px_per_mm)
 	var font := ThemeDB.fallback_font
-	var font_size := int(maxf(12.0, size.y * 0.9))
 	var text := str(n)
+	var font_size: int = layout["font_px"]
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var at := _px(center) + Vector2(-text_size.x / 2.0, font.get_ascent(font_size) - text_size.y / 2.0)
-	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _fade(LINE_COLOR, alpha))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _fade(NUMBER_COLOR, alpha))
+
+
+## 공 번호 글자 크기: 흰 동그라미(지름 disc_px) 안에 한 자리·두 자리 모두 들어가게. 난이도(공 크기)가 달라도 읽히게 최소 크기를 둬요.
+static func number_layout(n: int, ball_radius_mm: float, px_per_mm: float) -> Dictionary:
+	var disc_px := ball_radius_mm * NUMBER_DISC * 2.0 * px_per_mm
+	var digits := str(n).length()
+	var font_px := disc_px * (0.80 if digits == 1 else 0.62)
+	return {"disc_px": disc_px, "font_px": int(maxf(10.0, font_px))}
 
 
 ## 줄무늬 공의 가운데 흰 띠

@@ -33,6 +33,7 @@ var help_label := Label.new()
 var touch_layer := CanvasLayer.new()
 var status_label := RichTextLabel.new()  ## 사람 칸·스코어카드 (게임에 status_bbcode() 가 있을 때만)
 var quit_button := Button.new()
+var monitor_fx := MonitorFx.new()  ## 모니터 연출: 큰 글씨·표정·폭죽·날아가는 공
 var setup := SetupScreen.new()  ## 처음 메뉴: 인원과 바다 친구 고르기
 var game_settings_button := Button.new()
 var game_settings_panel := GameSettingsPanel.new()
@@ -110,6 +111,9 @@ func _build_mat() -> void:
 	mapping.changed.connect(game.relayout)
 	if game.has_signal("monitor_changed"):
 		game.connect("monitor_changed", _on_game_monitor_changed)
+	if game.has_signal("effect"):
+		monitor_fx.game = game
+		game.connect("effect", monitor_fx.play)
 	mat_view.set_mapping(mapping)
 	game.relayout()
 	input_source.add_child(mouse_simulator)
@@ -158,6 +162,7 @@ func _build_monitor() -> void:
 		touch_layer.add_child(button)
 	# 처음 메뉴 (인원 + 바다 친구 고르기). 터치 창이 있으면 그 창으로 옮겨져요.
 	add_child(setup)
+	add_child(monitor_fx)
 	setup.start_requested.connect(_on_setup_start)
 	setup.start_button.set_meta("sfx", "")
 	quit_button.text = "✕ 그만두기"
@@ -567,7 +572,7 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 		get_window().content_scale_size = Vector2i(int(screen.y), int(screen.x))
 		turn = Transform2D(PI / 2, Vector2(screen.y, 0)) if rotation > 0 else Transform2D(-PI / 2, Vector2(0, screen.x))
 	get_window().canvas_transform = turn
-	for layer in [setup, settings_menu, touch_layer]:
+	for layer in [monitor_fx, setup, settings_menu, touch_layer]:
 		layer.transform = turn
 	var stage: Rect2
 	if portrait:
@@ -593,6 +598,8 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 	tracker_label.visible = display.show_info
 	help_label.visible = display.show_info
 	backdrop.set_layout(screen, stage)
+	monitor_fx.set_layout(screen, stage, Vector2(60, 1314) if portrait else Vector2(380, 250))
+	monitor_fx.card_step = 40.0 if portrait else 28.0
 	setup.fit(screen)
 	settings_menu.fit_screen(screen)
 	_place_buttons(screen, portrait)
