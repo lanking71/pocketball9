@@ -33,6 +33,7 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
   **공 크기(7-2 뒤 키움)**: 지름 아마추어 360 / 프로 255 / 투어프로 180mm (`PoolTable.RADIUS_*`). 작은 매트는 "세모 랙 5줄이 당구대 세로에 들어가는 크기"(`max_fit_radius`, 5% 걸침 봐줌, 맨 뒷줄 모서리 공이 포켓과 안 겹침)까지 비율로 줄여요. 맞힘 거리는 공 반지름 + 21. 작은 당구대(`LiveTable`)는 F2 "매트 180도 돌리기"를 따라 돌아요.
   **볼트래커 결과 받는 규칙**: golf_traker 의 RESULT 는 "처음 메뉴·시작 연출이 아닐 때 시작한 굴림(TRACK START)" 뒤에 온 것만 친 공으로 받아요(`main.gd` `_track_live`). 출발 원 안에서 멈춘 공은 안 세고, 새 홀·처음부터·처음 메뉴 때 남은 신호를 비워요. 마우스 시험은 그대로예요. 시험: `tests/test_early_result.gd`.
   **단계 8**: `launcher/cover.png`·`preview.png` 는 `godot --path . -s res://tools/make_cover.gd` 로 코드로 그려요 (글자 없음). 내보내기 = `D:\pocketball9_release` (런처 /bundle 이 찾는 폴더), 설명서 `docs/MANUAL.md`, 현장 시험표 `docs/FIELD_TEST.md`. 처음 메뉴에 난이도 버튼 3개(F2 와 같은 값).
+  **매트 180도가 기본**: `main.gd` `_apply_default_mat_rotation` 이 새 저장 키 `[pocketball] rotate_default_v2` 가 없을 때 한 번 `[display] mat_rotate_180` 을 true 로 바꿔요(예전 값이 덮지 않게). 그 뒤 F2 로 끄고 켠 값이 저장돼요. 시험: `tests/test_default_rotation.gd`.
   **7-2 모니터 디자인 (하네스 부품 + 당구 테마)**: `scripts/core/show/`(템플릿 부품 그대로)와 새 `sound_board.gd`·`docs/MONITOR_DESIGN.md`·`/show-check` 를 들여왔어요. 이 게임이 얹은 것:
   `PoolTheme`(테마: 짙은 당구장 색·노란 조명·선수 4색) · `PoolBackdrop`(ThemedBackdrop 상속: 초록 갓 조명 3개·나무 허리벽+금색 띠·분홍 네온 "8 BALL") ·
   `LiveTable`(LiveViewBase 상속: 작은 당구대. 매트와 같은 mm 로 공을 그리고 골프공 꼬리, 넣은 공은 포켓으로 굴러감) · `PoolView`(시안 배치: 제목·HOLE 배지·작은 당구대·차례 큰 칸·사람 카드(세로 카드)·남은 공 줄, "N연속!" 기울어진 글씨) ·

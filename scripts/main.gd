@@ -38,6 +38,8 @@ var quit_button := Button.new()
 var button_sounds := PocketButtonSounds.new()  ## 모든 버튼에 누름 소리
 ## golf_traker 가 "공이 굴러가기 시작했어요(TRACK START)" 하고 알린 뒤인가? 게임이 칠 준비가 된 때(처음 메뉴·시작 연출이 아닐 때)
 ## 시작한 굴림만 true. 이게 true 일 때 온 RESULT 만 "친 공"으로 받아요.
+const ROTATE_DEFAULT_SECTION := "pocketball"
+const ROTATE_DEFAULT_KEY := "rotate_default_v2"
 var _track_live := false
 var _welcomed := false  ## 환영 소리는 켤 때 한 번만
 var pocket_audio := PocketAudio.new()  ## 포켓볼 효과음·캐릭터 멘트 (줄 서서)
@@ -74,6 +76,7 @@ func _ready() -> void:
 		SeaFriends.draw(canvas, id if SeaFriends.IDS.has(id) else "penguin", center, r, "head" if pose == "sad" else pose, time, base)
 	_build_mat()
 	_build_monitor()
+	_apply_default_mat_rotation()
 	display.load_saved()
 	settings_menu.setup(display)
 	settings_menu.voice_bank = voice_bank
@@ -95,6 +98,16 @@ func _ready() -> void:
 	# godot --path . -- --show-demo : 연출을 차례대로 보여 주고 PNG 로 저장한 뒤 저절로 꺼져요
 	if "--show-demo" in OS.get_cmdline_user_args():
 		_start_show_demo.call_deferred(true)
+
+
+## 포켓볼은 매트 그림을 180도 돌린 것이 기본이에요 (런처처럼).
+## 예전에 저장된 방향(mat_rotate_180)이 새 기본을 덮지 않게, 새 저장 키(rotate_default_v2)가 아직 없으면 한 번만 "돌림"으로 바꿔요.
+## 그 뒤로는 F2 "매트 180도 돌리기"로 끄고 켠 값이 그대로 저장돼요.
+func _apply_default_mat_rotation() -> void:
+	if bool(SettingsStore.get_value(ROTATE_DEFAULT_SECTION, ROTATE_DEFAULT_KEY, false)):
+		return
+	SettingsStore.set_values("display", {"mat_rotate_180": true})
+	SettingsStore.set_values(ROTATE_DEFAULT_SECTION, {ROTATE_DEFAULT_KEY: true})
 
 
 func _exit_tree() -> void:
