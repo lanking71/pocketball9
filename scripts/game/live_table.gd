@@ -16,6 +16,11 @@ var trail: PackedVector2Array = PackedVector2Array()
 var rolling := false
 ## 항상 보여요 (시안처럼). false 로 하면 LiveViewBase 처럼 굴러가는 동안만 떠요.
 var always_on := true
+## 매트를 180도 돌려 놓았으면 작은 당구대도 같이 돌려요 (F2 "매트 180도 돌리기")
+var rotated := false:
+	set(value):
+		rotated = value
+		queue_redraw()
 
 var _sinking: Array[Dictionary] = []
 var _snapshot: Dictionary = {}
@@ -109,6 +114,8 @@ func _scale_and_origin() -> Array:
 func _draw() -> void:
 	if game == null:
 		return
+	if rotated:
+		draw_set_transform(size, PI, Vector2.ONE)
 	var so := _scale_and_origin()
 	var s: float = so[0]
 	var origin: Vector2 = so[1]

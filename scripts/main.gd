@@ -621,6 +621,7 @@ func _apply_window_mode() -> void:
 	var two_screens := display.uses_two_screens(count)
 	mat_window.apply_mode(display.test_mode, fixed.mat_screen, two_screens)
 	mat_window.set_rotated(display.mat_rotate_180)
+	live_table.rotated = display.mat_rotate_180
 	var full_changed: bool = _full_window_applied != -1 and _full_window_applied != int(display.mat_full_window)
 	tracker_client.mapping.set_full_window(display.mat_full_window, full_changed)
 	_full_window_applied = int(display.mat_full_window)

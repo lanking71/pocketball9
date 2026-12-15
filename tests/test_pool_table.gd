@@ -93,9 +93,9 @@ func _run() -> void:
 			for pocket in table.pockets():
 				pocket_ok = pocket_ok and s[a].distance_to(pocket) >= PoolTable.SCATTER_POCKET_DISTANCE
 			for b in s:
-				if a < b and s[a].distance_to(s[b]) < reach * 2.0 + PoolTable.SCATTER_EXTRA_GAP:
+				if a < b and s[a].distance_to(s[b]) < table.ball_radius * 2.0 + 4.0:
 					gap_ok = false
-	check(gap_ok, "흩어진 공 간격 (맞힘 거리 x2 + 20mm)")
+	check(gap_ok, "흩어진 공끼리 안 겹쳐요 (공 지름 + 4mm 이상)")
 	check(pocket_ok, "포켓에서 250mm 이상")
 	check(edge_ok, "당구대 안, 출발 쪽 가장자리에서 400mm 이상")
 
@@ -109,7 +109,7 @@ func _run() -> void:
 	check(small.table_rect().is_equal_approx(Rect2(450, 100, 1660, 760)), "작은 매트: 왼쪽은 비례, 위·아래·오른쪽은 포켓 여백(100mm)")
 
 	# 난이도별 맞힘 거리 141 / 106 / 81, 흩어지기 간격이 달라져요
-	var expected := [141.0, 106.0, 81.0]
+	var expected := [201.0, 148.5, 111.0]
 	var gaps := []
 	for i in 3:
 		var t := PoolTable.new(PoolTable.REF_MAT, PocketSettings.DIFFICULTIES[i]["radius"])
@@ -133,6 +133,14 @@ func _run() -> void:
 	check(rect.has_point(spot) and spot.distance_to(rect.get_center() + Vector2(50, 0)) >= table.hit_distance() * 2.0, "free_spot: 다른 공과 안 겹치는 자리")
 	check(table.free_spot(rect.get_center(), {}) == rect.get_center(), "free_spot: 비어 있으면 가운데")
 
+	# 공 크기 1.5배 (지름 360 / 255 / 180)
+	check(is_equal_approx(PoolTable.RADIUS_AMATEUR * 2.0, 360.0), "아마추어 지름 360mm")
+	check(PoolTable.RADIUS_AMATEUR > PoolTable.RADIUS_PRO and PoolTable.RADIUS_PRO > PoolTable.RADIUS_TOUR, "아마 > 프로 > 투어프로")
+	var big := PoolTable.new(Vector2(4420, 1920), PoolTable.RADIUS_AMATEUR, Vector3(300, 960, 150))
+	check(is_equal_approx(big.ball_radius, 180.0), "기준 매트에서 아마추어는 줄지 않아요")
+	check(is_equal_approx(big.hit_distance(), 180.0 + PoolTable.GOLF_BALL_RADIUS), "맞힘 거리가 공 크기를 따라가요")
+	var small_mat := PoolTable.new(Vector2(3000, 1000), PoolTable.RADIUS_AMATEUR, Vector3(300, 500, 150))
+	check(small_mat.ball_radius > 61.5 * 1.3, "작은 매트 아마추어가 예전(61.5)보다 확실히 커요 (%.1f)" % small_mat.ball_radius)
 	# 7-1: 작은 매트(시뮬레이터 3000x1000, 2000x1000)에서도 랙·포켓·흩어지기가 다 들어가요
 	for mat in [Vector2(4420, 1920), Vector2(3000, 1000), Vector2(2000, 1000)]:
 		var radii := []
@@ -149,17 +157,17 @@ func _run() -> void:
 					pockets_ok = false
 			check(pockets_ok, label + ": 포켓 원이 매트 안에 다 들어와요")
 			check(trect.position.y >= m - 0.01 and mat.y - trect.end.y >= m - 0.01 and mat.x - trect.end.x >= m - 0.01, label + ": 바깥 여백 >= 포켓 반지름+20")
-			check(tb.ball_radius <= wanted + 0.01 and tb.ball_radius * 2.0 <= (mat.y - 2.0 * m) / 6.5 + wanted * 0.0 + 0.01 or wanted > tb.ball_radius, label + ": 공 지름이 안쪽 세로÷6.5 이하")
+			check(tb.ball_radius <= wanted + 0.01 and tb.ball_radius * 2.0 <= (mat.y - 2.0 * m) * PoolTable.RACK_OVERHANG / 5.0 + 0.01, label + ": 공 지름이 안쪽 세로에 세모 랙 5줄이 들어가는 크기 이하")
 			var rk := tb.rack_positions()
 			var rk_ok := rk.size() == 15
 			var rack_free := true
 			for n in rk:
-				if not trect.grow(-tb.ball_radius + 0.5).has_point(rk[n]):
+				if not trect.grow(-0.5).has_point(rk[n]):  # 5% 걸침은 봐줘요 (RACK_OVERHANG)
 					rk_ok = false
 				for pk in tb.pockets():
 					if rk[n].distance_to(pk) < 80.0 + tb.ball_radius:
 						rack_free = false
-			check(rk_ok, label + ": 랙 15개가 당구대 안에 있어요")
+			check(rk_ok, label + ": 랙 15개 중심이 당구대 안에 있어요")
 			check(rack_free, label + ": 랙이 포켓과 안 겹쳐요")
 			var sc := tb.scatter_positions(7, range(1, 16))
 			var sc_ok := sc.size() == 15

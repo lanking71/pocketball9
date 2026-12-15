@@ -28,10 +28,10 @@ func _run() -> void:
 	check(s.difficulty == 0 and not s.beginner and s.max_streak() == 0 and s.free_mode == 0, "기본값")
 	check(s.summary() == "아마추어 · 초보 모드 끔 · 연속 제한 없음", "요약: " + s.summary())
 	check(s.button_text("difficulty") == "난이도: 아마추어", "버튼 글자: " + s.button_text("difficulty"))
-	check(s.radius() == 120.0, "아마추어 반지름 120")
+	check(s.radius() == 180.0, "아마추어 반지름 180")
 	# 돌리기
 	s.cycle("difficulty")
-	check(s.difficulty == 1 and s.radius() == 85.0 and s.button_text("difficulty") == "난이도: 프로", "난이도 → 프로")
+	check(s.difficulty == 1 and s.radius() == 127.5 and s.button_text("difficulty") == "난이도: 프로", "난이도 → 프로")
 	s.cycle("difficulty")
 	s.cycle("difficulty")
 	check(s.difficulty == 0, "난이도는 한 바퀴 돌아와요")
@@ -67,15 +67,15 @@ func _run() -> void:
 
 	# 난이도: 브레이크 전이면 바로 바뀌고 그리기·판정·저장 파일이 같은 값
 	main.game_settings_panel.cycle_pressed.emit("difficulty")  # 프로
-	check(game.table.ball_radius == 85.0 and game.table.hit_distance() == 106.0, "프로: 맞힘 거리 106")
+	check(game.table.ball_radius == 127.5 and game.table.hit_distance() == 148.5, "프로: 맞힘 거리 148.5")
 	check(main.game_settings_panel.get_child(0).get_child(0).get_child(1).text == "난이도: 프로", "터치 버튼 글자가 바뀜")
 	check(main.settings_label.text.begins_with("프로"), "모니터 글자도 바뀜")
 	var path := SettingsStore.location().path_join(PocketballGame.MOCK_FILE)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	check(data["hit_distance"] == 106.0, "mock_balls.json 도 같은 값")
+	check(data["hit_distance"] == 148.5, "mock_balls.json 도 같은 값")
 	var r1: Vector2 = game.balls[1]
-	var inside := Vector2(r1.x - 105.0, r1.y)
-	var outside := Vector2(r1.x - 107.0, r1.y)
+	var inside := Vector2(r1.x - 147.5, r1.y)
+	var outside := Vector2(r1.x - 149.5, r1.y)
 	check(game.table.hit_test(inside, game.balls) == 1 and game.table.hit_test(outside, game.balls) == 0, "프로 경계 판정")
 	# 홀 도중에 바꾸면 다음 홀부터
 	game.forced_seed = 11
@@ -87,7 +87,7 @@ func _run() -> void:
 	check(game.table.ball_radius == before and game.settings.difficulty == 2, "홀 도중: 지금 공 크기는 그대로")
 	game._end_hole(0)
 	await create_timer(0.5).timeout
-	check(game.table.ball_radius == 60.0 and game.table.hit_distance() == 81.0, "다음 홀부터 투어프로 (81)")
+	check(game.table.ball_radius == 90.0 and game.table.hit_distance() == 111.0, "다음 홀부터 투어프로 (111)")
 	# 칼럼: 초보 모드·연속·프리볼 방식이 규칙에 들어가요
 	game.set_setting("difficulty", 0)
 	game.set_setting("beginner", 1)

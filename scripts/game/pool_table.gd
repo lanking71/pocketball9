@@ -6,9 +6,9 @@ extends RefCounted
 ## 골프공 반지름 (mm)
 const GOLF_BALL_RADIUS := 21.0
 ## 난이도별 당구공 그림 반지름 (mm): 아마추어, 프로, 투어프로
-const RADIUS_AMATEUR := 120.0
-const RADIUS_PRO := 85.0
-const RADIUS_TOUR := 60.0
+const RADIUS_AMATEUR := 180.0  # 지름 360mm (예전보다 1.5배)
+const RADIUS_PRO := 127.5     # 지름 255mm
+const RADIUS_TOUR := 90.0     # 지름 180mm
 ## 포켓 그림 지름 (mm)
 const POCKET_DIAMETER := 160.0
 ## 기준 매트 (4420 x 1920) 에서 당구대 자리. 다른 크기 매트에서는 비례해서 바꿔요.
@@ -70,9 +70,24 @@ func table_rect() -> Rect2:
 	return Rect2(left, top, right - left, bottom - top)
 
 
-## 당구대 안쪽 세로(mm)에서 구한 공 반지름 한계: 공 지름 = 안쪽 세로 ÷ 6.5 (세모 랙 5줄이 쏙 들어가요)
+## 당구대 세로(포켓 줄 사이, mm)에 세모 랙 5줄(공 10개 높이)이 들어가는 공 반지름 한계.
+## 5% 정도는 가장자리에 살짝 걸쳐도 봐줘요 (그래서 4420x1920 매트에서 지름 360mm 가 딱 들어가요).
+## 그 크기에서도 랙 맨 뒷줄 모서리 공이 포켓과 안 겹치는지 확인하고, 겹치면 조금 더 줄여요.
+const RACK_OVERHANG := 1.05
+
 func max_fit_radius() -> float:
-	return (mat_mm.y - 2.0 * edge_margin()) / 6.5 / 2.0
+	var inner := mat_mm.y - 2.0 * edge_margin()
+	var r := inner * RACK_OVERHANG / 10.0
+	while r > 20.0 and not _rack_clear_of_pockets(r, inner):
+		r -= 2.0
+	return r
+
+
+## 랙 맨 뒷줄 모서리 공이 오른쪽 포켓과 안 겹치는지 (공 가장자리 ~ 포켓 가장자리 5mm 이상)
+func _rack_clear_of_pockets(r: float, inner: float) -> bool:
+	var dx := RACK_BACK_GAP + r
+	var dy := inner / 2.0 - 4.0 * r
+	return Vector2(dx, dy).length() >= r + POCKET_DIAMETER / 2.0 + 5.0
 
 
 ## 난이도 크기를 줄여야 하면 세 난이도를 같은 비율로 줄여요 (난이도 차이는 남겨요). 기준 매트에서는 그대로예요.
@@ -171,7 +186,7 @@ func scatter_positions(seed_value: int, numbers: Array) -> Dictionary:
 		# 자리가 모자라면 간격을 조금씩 줄여요 (100% → 85% → 70% → 공이 안 겹칠 만큼까지)
 		for shrink in [1.0, 0.85, 0.7, 0.55]:
 			var gap: float = maxf(full_gap * shrink, ball_radius * 2.0 + 4.0)
-			var pocket_gap: float = SCATTER_POCKET_DISTANCE * shrink
+			var pocket_gap: float = maxf(SCATTER_POCKET_DISTANCE, ball_radius + POCKET_DIAMETER / 2.0 + 60.0) * shrink
 			for _try in 1500:
 				var p := Vector2(rng.randf_range(area.position.x, area.end.x),
 					rng.randf_range(area.position.y, area.end.y))

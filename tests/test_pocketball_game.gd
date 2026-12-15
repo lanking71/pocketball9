@@ -56,7 +56,7 @@ func _run() -> void:
 	var path := SettingsStore.location().path_join(PocketballGame.MOCK_FILE)
 	check(FileAccess.file_exists(path), "mock_balls.json 이 저장돼요")
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	check(data["balls"].size() == 15 and not data["broken"] and data["hit_distance"] == 141.0, "처음엔 공 15개, 안 흩어짐")
+	check(data["balls"].size() == 15 and not data["broken"] and data["hit_distance"] == 201.0, "처음엔 공 15개, 안 흩어짐")
 	var area := game.table.rack_area()
 	var break_spot := Vector2(rack[1].x - 100.0, rack[1].y)
 	check(break_spot.distance_to(area["center"]) <= area["radius"] and game.table.hit_test(break_spot, rack) == 1, "break 자리는 랙 영역 안, 1번 공 앞")
