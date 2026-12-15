@@ -1,52 +1,91 @@
 class_name PoolBackdrop
-extends MonitorBackdrop
-## 어두운 당구장 배경: 초록 천, 천천히 흔들리는 조명 빛, 반짝이는 먼지, 금색 테두리.
+extends ThemedBackdrop
+## 어두운 당구장 배경 (하네스 ThemedBackdrop 위에 당구 무늬를 얹었어요):
+## 위에 초록 갓 조명 3개(줄에 매달려 살짝 흔들리고 노란 빛 원뿔), 가운데 초록 천 빛 번짐,
+## 아래쪽 나무 허리벽 + 금색 띠, 오른쪽 위 분홍 네온 "8 BALL"(천천히 깜빡), 은은한 반짝임 방울(부모가 그려요).
 
-const LIGHTS := [Color(1.0, 0.92, 0.65), Color(0.7, 1.0, 0.8), Color(1.0, 0.85, 0.5), Color(0.75, 0.9, 1.0)]
+const NEON_TEXT := "8 BALL"
 
-var _time := 0.0
-## 무대(STAGE) 테두리를 그릴지 (처음 메뉴 배경으로 쓸 때는 끄고 싶을 수 있어요)
-var show_stage := true
-
-
-func _process(delta: float) -> void:
-	if visible:
-		_time += delta
-		queue_redraw()
+## 무대 상자를 그릴지 (이 게임은 상자를 안 그려요. 처음 메뉴가 예전처럼 끌 수 있게 이름만 남겨 둬요)
+var show_stage := false
 
 
-func _draw() -> void:
+func _draw_pattern() -> void:
 	var w := SCREEN.x
 	var h := SCREEN.y
-	var top := Color(0.045, 0.2, 0.12)
-	var bottom := Color(0.012, 0.07, 0.045)
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), SCREEN, Vector2(0, h)]),
-		PackedColorArray([top, top, bottom, bottom]))
-	# 천 무늬: 아주 옅은 사선
-	for i in range(-int(h), int(w), 56):
-		draw_line(Vector2(i, 0), Vector2(i + h, h), Color(1, 1, 1, 0.012), 2.0)
-	# 천장 조명: 좌우로 천천히 흔들리는 빛 기둥
-	for i in 4:
-		var from := Vector2(w * (0.14 + 0.24 * i), -20)
-		var aim := from.x + sin(_time * 0.3 + i * 1.9) * w * 0.14
-		var color: Color = LIGHTS[i]
-		draw_polygon(PackedVector2Array([from, Vector2(aim - w * 0.15, h * 0.85), Vector2(aim + w * 0.15, h * 0.85)]),
-			PackedColorArray([Color(color, 0.14), Color(color, 0.0), Color(color, 0.0)]))
-		draw_circle(from + Vector2(0, 30), 15, color)
-		draw_circle(from + Vector2(0, 30), 34, Color(color, 0.18))
-	# 반짝이는 먼지
-	for i in 36:
-		var at := Vector2(fposmod(i * 397.3 + _time * (6.0 + i % 4), w), fposmod(i * 211.7 - _time * (4.0 + i % 3), h))
-		var bright := 0.5 + 0.5 * sin(_time * (0.7 + (i % 5) * 0.3) + i)
-		draw_circle(at, 3.0 + 6.0 * bright, Color(1, 1, 0.85, 0.02 + 0.07 * bright))
-	if show_stage:
-		var stage := StyleBoxFlat.new()
-		stage.bg_color = Color(0, 0, 0, 0.45)
-		stage.border_color = Color(GOLD, 0.6)
-		stage.set_border_width_all(2)
-		stage.set_corner_radius_all(24)
-		draw_style_box(stage, STAGE)
-	var pulse := 0.8 + 0.2 * sin(_time * 1.6)
+	var wide := w > h
+	var theme := ShowTheme.current
+	# 가운데 초록 천 빛 번짐
+	var center := STAGE.get_center() if not wide else Vector2(w * 0.3, h * 0.45)
+	for i in 10:
+		draw_circle(center, 620.0 - i * 52.0, Color(theme.glow, 0.035))
+	# 아래쪽 나무 허리벽 + 금색 띠
+	var wall_y := h * (0.6 if not wide else 0.7)
+	draw_rect(Rect2(0, wall_y, w, h - wall_y), Color(0.1, 0.055, 0.03))
+	var x := 0.0
+	var plank := 0
+	while x < w:
+		draw_rect(Rect2(x, wall_y, 108, h - wall_y), Color(0.3, 0.16, 0.07, 0.18 if plank % 2 == 0 else 0.07))
+		draw_line(Vector2(x, wall_y), Vector2(x, h), Color(0, 0, 0, 0.5), 3.0)
+		x += 108.0
+		plank += 1
+	draw_rect(Rect2(0, wall_y - 3, w, 8), Color(theme.accent, 0.85))
+	draw_rect(Rect2(0, wall_y + 5, w, 18), Color(0, 0, 0, 0.35))
+	_draw_lamps(w, h, wide)
+	_draw_neon(w, h, wide)
+
+
+## 초록 갓 조명 3개: 줄에 매달려 천천히 살짝 흔들리고, 노란 빛 원뿔이 아래로 퍼져요
+func _draw_lamps(w: float, h: float, wide: bool) -> void:
+	var spots := [0.2, 0.5, 0.8] if not wide else [0.15, 0.4, 0.65]
+	for i in 3:
+		var sway := sin(_time * 0.55 + i * 1.7) * 8.0
+		var top_x: float = w * spots[i]
+		var shade_y := 66.0 if not wide else 48.0
+		var at := Vector2(top_x + sway, shade_y)
+		var half := 90.0 if not wide else 70.0
+		# 빛 원뿔
+		var reach := h * (0.5 if not wide else 0.7)
+		draw_polygon(PackedVector2Array([at + Vector2(-half * 0.7, 30), at + Vector2(half * 0.7, 30),
+			at + Vector2(half * 2.4 + sway, reach), at + Vector2(-half * 2.4 + sway, reach)]),
+			PackedColorArray([Color(1.0, 0.92, 0.5, 0.17), Color(1.0, 0.92, 0.5, 0.17), Color(1.0, 0.92, 0.5, 0.0), Color(1.0, 0.92, 0.5, 0.0)]))
+		draw_line(Vector2(top_x, -10), at + Vector2(0, -34), Color(0.05, 0.05, 0.05), 4.0)
+		# 갓 (초록 반원)
+		var shade := PackedVector2Array()
+		for k in 25:
+			var a := PI + PI * k / 24.0
+			shade.append(at + Vector2(cos(a) * half, sin(a) * 38.0 + 4.0))
+		draw_colored_polygon(shade, Color(0.08, 0.42, 0.22))
+		draw_polyline(shade, Color(0.5, 0.95, 0.65, 0.6), 2.0)
+		draw_rect(Rect2(at.x - half, at.y + 4, half * 2.0, 6), Color(0.04, 0.2, 0.1))
+		draw_circle(at + Vector2(0, 16), 16, Color(1.0, 0.95, 0.6, 0.95))
+		draw_circle(at + Vector2(0, 16), 36, Color(1.0, 0.92, 0.5, 0.2))
+
+
+## 오른쪽 위 분홍 네온 "8 BALL" (조금 기울어 있고 천천히 깜빡여요)
+func _draw_neon(w: float, h: float, wide: bool) -> void:
+	var blink := 0.8 + 0.2 * sin(_time * 3.0)
+	if fmod(_time, 7.0) > 6.6:
+		blink = 0.35  # 가끔 깜빡
+	var font := ThemeDB.fallback_font
+	var size := 62 if not wide else 46
+	var at := Vector2(w * 0.84 - 150.0, 196.0) if not wide else Vector2(w * 0.9 - 150.0, 150.0)
+	draw_set_transform(at, -0.12, Vector2.ONE)
+	var color := PoolTheme.NEON_PINK
+	for g in 3:
+		draw_string_outline(font, Vector2.ZERO, NEON_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 300, size, 18 - g * 6, Color(color, 0.12 * blink))
+	draw_string(font, Vector2.ZERO, NEON_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 300, size, Color(color.lightened(0.25), blink))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## 조명은 갓 조명(위 무늬)이 대신해요
+func _draw_lights(_theme: ShowTheme) -> void:
+	pass
+
+
+## 무대 상자는 안 그리고, 맥박 뛰는 테두리만 그려요
+func _draw_stage(theme: ShowTheme) -> void:
+	var pulse := 0.75 + 0.25 * sin(_time * 2.0)
 	var frame := Rect2(Vector2(14, 14), SCREEN - Vector2(28, 28))
-	draw_rect(frame, Color(GOLD, 0.12 * pulse), false, 12.0)
-	draw_rect(frame, Color(GOLD, 0.65 * pulse), false, 3.0)
+	draw_rect(frame, Color(theme.accent, 0.12 * pulse), false, 12.0)
+	draw_rect(frame, Color(theme.accent, 0.6 * pulse), false, 3.0)

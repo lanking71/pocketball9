@@ -13,6 +13,8 @@ signal calibrate_requested
 signal corner_marks_requested
 ## "처음 설정으로" 버튼: 화면 설정을 처음으로 되돌리고 바로 적용해요
 signal reset_requested
+## "연출 보기 (F9)" 버튼을 눌렀어요
+signal show_demo_requested
 ## "백업 불러오기" 로 설정을 되돌렸어요. main 이 게임을 처음부터 다시 시작해서 새 설정을 읽어요.
 signal settings_restored
 
@@ -31,6 +33,7 @@ var _voice_note: Label
 var _miss_check: CheckBox
 var _status_label: Label
 var _orientation_choice: OptionButton
+var _fx_choice: OptionButton
 var _align_choice: OptionButton
 var _dim: ColorRect
 var _panel: PanelContainer
@@ -108,6 +111,7 @@ func _refresh() -> void:
 		_info_check.button_pressed = _settings.show_info
 		_orientation_choice.select(maxi(_orientation_choice.get_item_index(_settings.main_orientation), 0))
 		_align_choice.select(1 if _settings.align_trapezoid else 0)
+	_fx_choice.select(maxi(Fx.MODES.find(Fx.level()), 0))
 	_refresh_voice()
 	_where_label.text = SettingsStore.describe()
 	_backup_note.text = ""
@@ -220,6 +224,12 @@ func _build() -> void:
 	_orientation_choice.add_item("가로", 1)
 	box.add_child(_row("2번 화면 방향", _orientation_choice))
 
+	_fx_choice = OptionButton.new()
+	for i in Fx.MODES.size():
+		_fx_choice.add_item(Fx.MODE_NAMES[i], i)
+	_fx_choice.item_selected.connect(func(index: int): Fx.set_level(Fx.MODES[index]))  # 바로 저장돼요
+	box.add_child(_row("모니터 연출 세기", _fx_choice))
+
 	_align_choice = OptionButton.new()
 	_align_choice.add_item("직사각형 (기본)", 0)
 	_align_choice.add_item("사다리꼴 허용", 1)
@@ -274,6 +284,7 @@ func _build() -> void:
 	box.add_child(tools)
 	tools.add_child(_button("매트 맞추기 (C)", func(): close(); calibrate_requested.emit()))
 	tools.add_child(_button("모서리 표시 (K)", func(): close(); corner_marks_requested.emit()))
+	tools.add_child(_button("연출 보기 (F9)", func(): close(); show_demo_requested.emit()))
 
 	_status_label = _label("", 22, Color(0.75, 0.85, 0.75))
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY

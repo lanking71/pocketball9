@@ -163,13 +163,13 @@ func _run() -> void:
 	check(a2.log_lines.any(func(l): return l.contains("작게 (게임 중)")), "게임 중에는 배경 음악이 작아져요")
 	a2.set_enabled(false)
 	check(not a2.is_bgm_playing(), "소리를 끄면(S) 배경 음악도 꺼요")
-	check(ButtonSounds.sound_for(Button.new()) == "select", "버튼 기본 소리는 select")
+	check(PocketButtonSounds.sound_for(Button.new()) == "select", "버튼 기본 소리는 select")
 	var cancel_button := Button.new()
 	cancel_button.text = "그만두기"
-	check(ButtonSounds.sound_for(cancel_button) == "cancel", "그만두기 버튼은 cancel 소리")
+	check(PocketButtonSounds.sound_for(cancel_button) == "cancel", "그만두기 버튼은 cancel 소리")
 	var friend_button := Button.new()
 	friend_button.set_meta("sfx", "bubble")
-	check(ButtonSounds.sound_for(friend_button) == "bubble", "친구 버튼은 bubble 소리")
+	check(PocketButtonSounds.sound_for(friend_button) == "bubble", "친구 버튼은 bubble 소리")
 	print("통과 %d개, 실패 %d개" % [passed, failed])
 	if failed == 0:
 		print("모두 통과!")

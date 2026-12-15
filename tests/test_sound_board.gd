@@ -1,7 +1,7 @@
 extends SceneTree
 ## 효과음 고르기 규칙과 소리 크기 맞춤 값 자동 테스트예요.
 ## 실행: godot --headless -s res://tests/test_sound_board.gd
-## 규칙: 새 소리(mp3)가 있으면 그걸, 없으면 예전 소리(wav)를, 새 이름(select, cancel, start)은 없으면 예전 소리로 대신해요.
+## 규칙: 새 소리(mp3)가 있으면 그걸, 없으면 예전 소리(wav)를, 파일이 없는 이름은 STAND_INS 로 대신하고, 그래도 없으면 flip → win 을 내요 (무음 금지).
 
 var passed := 0
 var failed := 0
@@ -54,8 +54,18 @@ func _test_resolve() -> void:
 	r = SoundBoard.resolve("flip", only_old)
 	_report(r[0] == "flip" and is_equal_approx(r[1], 1.0), "원래 있는 소리는 그대로")
 	var nothing := func(_n: String) -> bool: return false
-	_report(SoundBoard.resolve("select", nothing)[0] == "", "대신할 소리도 없으면 조용히 (빈 이름)")
-	_report(SoundBoard.resolve("모르는이름", only_old)[0] == "", "모르는 이름은 조용히")
+	_report(SoundBoard.resolve("select", nothing)[0] == "", "아무 소리 파일도 없으면 조용히 (빈 이름)")
+	r = SoundBoard.resolve("모르는이름", only_old)
+	_report(r[0] == "flip", "모르는 이름도 기본 소리 flip (%s)" % str(r))
+	r = SoundBoard.resolve("모르는이름", func(n: String) -> bool: return n == "win")
+	_report(r[0] == "win", "flip 이 없으면 win (%s)" % str(r))
+	# 공통 이름은 파일이 하나도 없어도(flip, win 만 있어도) 모두 소리가 나야 해요
+	var base_only := func(n: String) -> bool: return n in ["flip", "win"]
+	for sound_name in SoundBoard.NAMES:
+		_report(SoundBoard.resolve(sound_name, base_only)[0] != "", "%s 는 flip/win 만 있어도 소리가 남" % sound_name)
+	# 게임이 더한 대신할 소리
+	r = SoundBoard.resolve("ball_hit", only_old, {"ball_hit": ["flip", 1.1]})
+	_report(r[0] == "flip" and is_equal_approx(r[1], 1.1), "게임 전용 대신 소리 (%s)" % str(r))
 
 
 ## sfx_gain.json 값 읽기: 없거나 잘못돼도 0, 너무 큰 값은 잘라요
@@ -73,13 +83,12 @@ func _test_balance_values() -> void:
 
 ## 진짜 파일: 예전 wav 가 지워지지 않았고, 모든 소리가 낼 수 있어야 해요
 func _test_real_files() -> void:
-	for sound_name in SoundBoard.NAMES:
-		if SoundBoard.FALLBACKS.has(sound_name):
-			continue  # 새 이름은 아래에서 대신할 소리로 확인해요
+	for sound_name in ["flip", "turn", "miss", "win"]:  # 처음부터 있던 소리는 예전 wav 가 남아 있어야 해요
 		var path := SoundBoard.find_path(sound_name, func(p: String) -> bool: return ResourceLoader.exists(p))
 		_report(path != "", "%s 소리 파일이 있음 (%s)" % [sound_name, path])
 		_report(ResourceLoader.exists(SoundBoard.SOUND_DIR + sound_name + ".wav"), "%s 예전 wav 가 남아 있음" % sound_name)
 	var board := SoundBoard.new()
+	board.log_enabled = false  # 시험은 기록 파일을 만들지 않아요
 	root.add_child(board)
 	await process_frame  # 한 프레임 뒤에 _ready 가 소리를 불러와요
 	for sound_name in SoundBoard.NAMES:
@@ -91,6 +100,23 @@ func _test_real_files() -> void:
 	var fallback_pitch: float = board._players[0].pitch_scale
 	if not ResourceLoader.exists(SoundBoard.SOUND_DIR + "select.mp3"):
 		_report(is_equal_approx(fallback_pitch, 1.25), "select 파일이 없으면 flip 을 1.25 배 높게 (%f)" % fallback_pitch)
+	# 말하는 동안에는 효과음이 DUCK_DB 만큼 작아졌다가 돌아와요
+	board.play("flip")
+	var before: float = board._players[1].volume_db
+	board.set_ducked(true)
+	_report(is_equal_approx(board._players[1].volume_db, before + SoundBoard.DUCK_DB), "말하는 동안 효과음 -6 dB")
+	board.set_ducked(false)
+	_report(is_equal_approx(board._players[1].volume_db, before), "끝나면 원래 크기로")
+	# 켜져 있는 동안은 공통 이름이 모두 소리를 내요 (played 방송)
+	heard.clear()
+	for sound_name in SoundBoard.NAMES:
+		board.play(sound_name)
+	_report(heard.size() == SoundBoard.NAMES.size(), "공통 소리 %d개가 모두 남 (%d)" % [SoundBoard.NAMES.size(), heard.size()])
+	board.enabled = false
+	heard.clear()
+	board.play("flip")
+	_report(heard.is_empty(), "꺼져 있으면 안 나요")
+	board.enabled = true
 	# 실제 보정 파일
 	var data := AudioBalance.load_data()
 	if not data.is_empty():

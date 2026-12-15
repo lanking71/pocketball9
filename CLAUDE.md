@@ -14,7 +14,7 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
 - 매트에 당구대와 공 15개(그림)를 그리고, 볼트래커의 **멈춘 자리**가 어느 공 위인지로 판정해요. 공이 굴러가는 걸 계산하지 않아요.
 - **사용자 규칙** (PLAN 6번 맨 위, 블로그보다 우선): ① 1~7 색깔공 / 8 까만 공 / 9~15 띠공 ② 1~4명 각자 ③ 처음 넣은 공 종류가 내 종류, 이후 내 종류를 넣을 때만 계속 침
   ④ 같은 종류 여럿이면 7개를 나눠 넣음 ⑤ **8번을 넣는 사람이 홀 승자**, 8번은 내 종류 7개가 (누가 넣었든) 다 들어간 사람만 ⑥ 한 게임 9홀 고정.
-- **단계 하나씩만** 해요 (PLAN 11번 표). 지금 **단계 7-3 끝**: `PoolTable`(당구대 계산), `EightBallRules`(한 홀의 규칙: 종류·차례·파울·프리볼·8번·탈락), `PoolMatch`(9홀 점수·윈너 브레이크),
+- **단계 하나씩만** 해요 (PLAN 11번 표). 지금 **단계 7-2·7-3 끝**: `PoolTable`(당구대 계산), `EightBallRules`(한 홀의 규칙: 종류·차례·파울·프리볼·8번·탈락), `PoolMatch`(9홀 점수·윈너 브레이크),
   `PocketballGame`(그리기·연출·규칙 결과를 글자로), 모니터 사람 칸·스코어카드, 터치 메뉴 1~4명·그만두기. 
   게임 설정 4개(`PocketSettings`: 난이도·초보 모드·연속 제한·프리볼 방식)는 `SettingsStore` [pocketball] 에 저장하고, F2 설정 화면(main.gd 가 만들어진 메뉴에 칸을 끼움, scripts/core 는 안 고침)과 터치 "🎱 게임 설정"(`GameSettingsPanel`)이 같은 값을 바꿔요. 난이도를 홀 도중에 바꾸면 다음 홀부터. 
   **바다 친구 8마리**(penguin seal turtle octopus dolphin crab seahorse whale)는 다트 폴더에서 가져왔어요 (볼링과 그림이 똑같아요): `assets/characters/`(보통·_happy·_sad 3장씩, `src/` SVG),
@@ -30,6 +30,11 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
   **7-1 고침**: ① 소리가 안 난 진짜 원인 = 작은 매트(시뮬레이터 3000x1000)에서 공이 흩어질 자리가 없어 `_scatter_for` 가 에러로 멈춰서 소리 코드까지 못 갔어요 → `PoolTable` 이 매트 크기에 맞게 당구대(바깥 여백 = 포켓 반지름+20)·공 크기(안쪽 세로÷6.5, 난이도 차이는 비율로 유지)를 자동으로 맞추고, 흩어지기는 간격을 줄여서라도 꼭 15개를 놓아요(`start_circle` 은 왼쪽 포켓과 안 겹치게).
   소리 로그: `[SFX] 이름` / `[VOICE] 파일 (캐릭터)` 가 출력 창에 찍혀요 (`PocketAudio`, F2 "소리 로그"로 끄기). ② 모니터는 `PoolBackdrop`(배경) + `PoolView`(로고·홀 배지·큰 캐릭터·사람 카드·공 15개 줄·스코어카드)이 그려요. 공 그림은 `BallArt` 하나를 매트와 모니터가 같이 써요. 옛 글자 줄(`status_bbcode`)은 안 보여 줘요(시험용으로만 남음).
   `tools/mock_golf_tracker.py --mat 3000x1000` 으로 작은 매트를 시험해요.
+  **7-2 모니터 디자인 (하네스 부품 + 당구 테마)**: `scripts/core/show/`(템플릿 부품 그대로)와 새 `sound_board.gd`·`docs/MONITOR_DESIGN.md`·`/show-check` 를 들여왔어요. 이 게임이 얹은 것:
+  `PoolTheme`(테마: 짙은 당구장 색·노란 조명·선수 4색) · `PoolBackdrop`(ThemedBackdrop 상속: 초록 갓 조명 3개·나무 허리벽+금색 띠·분홍 네온 "8 BALL") ·
+  `LiveTable`(LiveViewBase 상속: 작은 당구대. 매트와 같은 mm 로 공을 그리고 골프공 꼬리, 넣은 공은 포켓으로 굴러감) · `PoolView`(시안 배치: 제목·HOLE 배지·작은 당구대·차례 큰 칸·사람 카드(세로 카드)·남은 공 줄, "N연속!" 기울어진 글씨) ·
+  `PoolEffects`(ShowEffects 상속, 포켓볼 소리와 겹치는 하네스 소리는 건너뜀) · `MonitorFx`(사건 → 등급: 파울·미스=miss, 1개=good, 2연속·브레이크 넣음=great, 8번·RUN OUT·BREAK&RUN=legend, 스코어카드/우승은 ResultCards).
+  `ButtonSounds`(하네스, SoundBoard 용)와 이름이 겹쳐서 이 게임 것은 `PocketButtonSounds` 로 바꿨어요. 확인: `godot --path . -- --show-demo` 또는 F9 (캡처는 `captures/`, 소리 기록은 `logs/sound_날짜.txt`).
   **7-3 처음 시작 음향 (볼링 본뜸)**: `ButtonSounds`(모든 버튼 누름 소리 select/cancel, 친구 버튼 bubble) · 친구 고르면 퐁+통통+인사 멘트 · 켤 때 환영(`welcome`)+돌고래 멘트 · 처음 메뉴 배경 음악(`bgm`, F2 로 끄기, 게임 중엔 아주 작게) ·
   게임 시작 = `start` 소리 + 랙 공 15개가 위에서 하나씩 떨어져 `rack`(딱) + 끝나면 모니터 "GAME START!" + "첫 브레이크는 ○○!" 멘트 · 홀이 바뀌면 `hole_next` + "N번째 홀!" · 공이 굴러가는 동안 `roll` 반복 · 말하는 동안 효과음 -6dB(duck). 로그에 `[BGM]` 도 찍혀요.
 - ⚠ **매트 글자 없음 규칙의 예외: 당구공 번호 숫자**(공 가운데 큰 흰 숫자)는 매트에 그려요. 다트판 숫자와 같은 예외예요. 그 밖의 글자는 모니터에만.

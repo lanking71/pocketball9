@@ -6,7 +6,7 @@ extends Node2D
 ## ▼ 새 게임을 만들면 이 줄을 바꿔요
 const GAME := preload("res://scripts/game/pocketball_game.gd")
 
-const KEYS_HELP := "R: 다시 하기  C: 매트 맞추기  K: 모서리 표시  S: 소리  V: 음성  F11: 시험  F2: 설정"
+const KEYS_HELP := "R: 다시 하기  C: 매트 맞추기  K: 모서리 표시  S: 소리  V: 음성  F9: 연출 보기  F11: 시험  F2: 설정"
 const MISS_INFO_SECONDS := 6.0
 
 var display := DisplaySettings.new()
@@ -25,6 +25,7 @@ var announcer := Announcer.new()
 var control_window := ControlWindow.new()
 var settings_menu := SettingsMenu.new()
 var backdrop := PoolBackdrop.new()  ## 어두운 당구장 배경
+var live_table := LiveTable.new()  ## 작은 당구대 (공 따라가기)
 var pool_view := PoolView.new()  ## 모니터 진행 화면: 로고·배지·캐릭터·사람 카드·공 줄
 
 var title_label := Label.new()
@@ -34,9 +35,11 @@ var help_label := Label.new()
 var touch_layer := CanvasLayer.new()
 var status_label := RichTextLabel.new()  ## 사람 칸·스코어카드 (게임에 status_bbcode() 가 있을 때만)
 var quit_button := Button.new()
-var button_sounds := ButtonSounds.new()  ## 모든 버튼에 누름 소리
+var button_sounds := PocketButtonSounds.new()  ## 모든 버튼에 누름 소리
 var _welcomed := false  ## 환영 소리는 켤 때 한 번만
 var pocket_audio := PocketAudio.new()  ## 포켓볼 효과음·캐릭터 멘트 (줄 서서)
+var effects := PoolEffects.new()  ## 하네스 연출 묶음 (큰 글자·폭죽·스코어카드·우승 화면)
+var show_demo := ShowDemo.new()  ## 연출 한눈에 보기 (F9, --show-demo)
 var monitor_fx := MonitorFx.new()  ## 모니터 연출: 큰 글씨·표정·폭죽·날아가는 공
 var setup := SetupScreen.new()  ## 처음 메뉴: 인원과 바다 친구 고르기
 var game_settings_button := Button.new()
@@ -62,6 +65,10 @@ var _full_window_applied := -1
 
 
 func _ready() -> void:
+	PoolTheme.apply()  # 당구장 테마 (배경·조명·선수 색)
+	# 하네스 연출(결과 카드 등)이 바다 친구 그림을 쓰게 끼워요
+	ShowFace.drawer = func(canvas: CanvasItem, id: String, center: Vector2, r: float, pose: String, time: float, base: Transform2D, _tint: Color) -> void:
+		SeaFriends.draw(canvas, id if SeaFriends.IDS.has(id) else "penguin", center, r, "head" if pose == "sad" else pose, time, base)
 	_build_mat()
 	_build_monitor()
 	display.load_saved()
@@ -71,6 +78,7 @@ func _ready() -> void:
 	settings_menu.calibrate_requested.connect(_toggle_calibration)
 	settings_menu.corner_marks_requested.connect(_toggle_corner_marks)
 	settings_menu.reset_requested.connect(_reset_display_settings)
+	settings_menu.show_demo_requested.connect(func(): _start_show_demo(false))
 	settings_menu.settings_restored.connect(func(): get_tree().reload_current_scene.call_deferred())
 	_connect_signals()
 	tracker_client.shot_log.status_changed.connect(_show_log_status)
@@ -81,12 +89,16 @@ func _ready() -> void:
 	button_sounds.watch(self)  # 모든 버튼(나중에 생기는 것도)에 누름 소리
 	_open_setup()
 	_apply_window_mode.call_deferred()
+	# godot --path . -- --show-demo : 연출을 차례대로 보여 주고 PNG 로 저장한 뒤 저절로 꺼져요
+	if "--show-demo" in OS.get_cmdline_user_args():
+		_start_show_demo.call_deferred(true)
 
 
 func _exit_tree() -> void:
 	# 런처 도구가 이 창의 함수를 붙잡고 있으면 끝날 때 문제가 생겨요. 놓아 줘요.
 	LauncherLink.clear_before_quit()
 	LauncherLink.press_sound = Callable()
+	ShowFace.drawer = Callable()  # 이 창의 함수를 붙잡고 있으면 끝날 때 문제가 생겨요
 
 
 ## 런처에서 켜졌을 때(--from-launcher)만 🏠 버튼과 자동 종료가 생겨요. 쪽지가 없으면 아무것도 안 해요.
@@ -124,7 +136,10 @@ func _build_mat() -> void:
 		game.connect("voice_requested", pocket_audio.say)
 	if game is PocketballGame:
 		pool_view.attach(game)
-		pool_view.layout_changed.connect(func(): monitor_fx.set_layout(pool_view.screen, pool_view.stage, pool_view.card_target))
+		live_table.attach(game)
+		pool_view.layout_changed.connect(func():
+			monitor_fx.set_layout(pool_view.screen, pool_view.stage, pool_view.card_target)
+			monitor_fx.card_spots = pool_view.card_spots())
 	if game.has_signal("effect"):
 		monitor_fx.game = game
 		game.connect("effect", monitor_fx.play)
@@ -140,6 +155,7 @@ func _build_mat() -> void:
 func _build_monitor() -> void:
 	add_child(backdrop)
 	add_child(pool_view)
+	add_child(live_table)
 	for label in [title_label, info_label, tracker_label, help_label]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -178,6 +194,14 @@ func _build_monitor() -> void:
 	# 처음 메뉴 (인원 + 바다 친구 고르기). 터치 창이 있으면 그 창으로 옮겨져요.
 	add_child(setup)
 	add_child(monitor_fx)
+	effects.sounds = sounds
+	effects.voice_bank = voice_bank
+	effects.info_label = info_label
+	effects.setup_nodes(self)
+	effects.header.visible = false  # 차례 칸은 PoolView 가 그려요
+	monitor_fx.effects = effects
+	show_demo.main = self
+	add_child(show_demo)
 	add_child(pocket_audio)
 	button_sounds.sounds = pocket_audio
 	add_child(button_sounds)
@@ -232,8 +256,12 @@ func _connect_signals() -> void:
 	input_source.notice.connect(func(text):
 		if not calibration.active:
 			info_label.text = text)
-	input_source.ball_track_started.connect(func(_s): ball_trail.start(); mat_view.clear_stop())
-	input_source.ball_moved.connect(func(point, _s): ball_trail.add_point(point))
+	input_source.ball_track_started.connect(func(_s): ball_trail.start(); mat_view.clear_stop(); live_table.start_track())
+	input_source.ball_moved.connect(func(point, _s):
+		ball_trail.add_point(point)
+		live_table.add_point_mm(tracker_client.mapping.pixel_to_mm(point)))
+	input_source.ball_stopped.connect(func(_p, _s): live_table.finish_track())
+	input_source.ball_lost.connect(func(_s): live_table.finish_track())
 	input_source.ball_path.connect(func(path, _s): ball_trail.finish(path))
 	input_source.ball_track_cancelled.connect(func(_s): ball_trail.clear())
 	# 공이 굴러가는 동안 굴러가는 소리 (볼링 roll 처럼). 멈추거나 놓치면 꺼요.
@@ -411,6 +439,18 @@ func _on_game_monitor_changed(text: String) -> void:
 	_update_balls_label()
 
 
+## 연출 한눈에 보기: 가짜 게임을 시작해 두고 차례대로 보여 줘요
+func _start_show_demo(quit_when_done: bool) -> void:
+	if show_demo.running:
+		return
+	await get_tree().create_timer(0.6).timeout  # 창이 자리 잡은 뒤에 시작해요
+	if setup.visible:
+		_on_setup_start(3, ["penguin", "seal", "turtle"])
+		await get_tree().create_timer(3.2).timeout  # 랙 공이 다 떨어진 뒤에
+	show_demo.quit_when_done = quit_when_done
+	show_demo.run()
+
+
 func _restart() -> void:
 	if setup.visible:
 		return
@@ -448,6 +488,8 @@ func _handle_key(event: InputEvent) -> void:
 	if settings_menu.visible:
 		return
 	match event.keycode:
+		KEY_F9:
+			_start_show_demo(false)
 		KEY_F11:
 			_toggle_test_mode()
 		KEY_C:
@@ -625,16 +667,21 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 	_place(balls_label, Rect2(0, 0, 10, 10))
 	_place(status_label, Rect2(0, 0, 10, 10))
 	if portrait:
-		_place(settings_label, Rect2(20, 212, 1040, 40))
+		_place(settings_label, Rect2(20, 230, 1040, 40))
 		_place(tracker_label, Rect2(40, 1850, 1000, 30))
 		_place(help_label, Rect2(40, 1884, 1000, 30))
-		_miss_info.position = Vector2(560, 1645)
+		_miss_info.position = Vector2(560, 1700)
 	else:
-		_place(settings_label, Rect2(30, 758, 1860, 30))
-		_place(tracker_label, Rect2(40, 795, 1840, 40))
-		_place(help_label, Rect2(40, 860, 1840, 40))
+		_place(settings_label, Rect2(700, 62, 820, 36))
+		_place(tracker_label, Rect2(40, 1046, 900, 30))
+		_place(help_label, Rect2(960, 1046, 920, 30))
 		_miss_info.position = Vector2(60, 920)
 	monitor_fx.card_step = pool_view.card_step
+	monitor_fx.card_spots = pool_view.card_spots()
+	live_table.position = pool_view.live_rect.position
+	live_table.size = pool_view.live_rect.size
+	monitor_fx.fly_from = pool_view.live_rect.get_center()
+	effects.apply_layout(screen, turn, stage)
 	tracker_label.visible = display.show_info
 	help_label.visible = display.show_info
 	backdrop.set_layout(screen, stage)
@@ -675,7 +722,7 @@ func _place_buttons(screen: Vector2, portrait: bool) -> void:
 		_place(restart_button, Rect2(60, 1765, 310, 130))
 		_place(quit_button, Rect2(385, 1765, 310, 130))
 		_place(settings_button, Rect2(710, 1765, 310, 130))
-		_place(game_settings_button, Rect2(60, 1640, 470, 100))
+		_place(game_settings_button, Rect2(60, 1688, 470, 70))
 		_place(game_settings_panel, Rect2(40, 480, 1000, 820))
 	else:
 		for i in 3:

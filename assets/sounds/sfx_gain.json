@@ -22,7 +22,14 @@
   "roll": -15.2,
   "hole_next": 12.0,
   "welcome": -4.0,
-  "bgm": -3.7
+  "bgm": -3.7,
+  "count": -5.8,
+  "hit_small": 2.4,
+  "hit_good": 2.5,
+  "hit_great": -16.1,
+  "legend": -10.8,
+  "cheer": -8.4,
+  "hole_win": -5.8
  },
  "measured": {
   "voice_median_db": -18.8,
@@ -45,7 +52,14 @@
    "roll": -7.8,
    "hole_next": -35.2,
    "welcome": -19.0,
-   "bgm": -19.3
+   "bgm": -19.3,
+   "count": -17.2,
+   "hit_small": -25.4,
+   "hit_good": -25.5,
+   "hit_great": -6.9,
+   "legend": -12.2,
+   "cheer": -14.6,
+   "hole_win": -17.2
   }
  }
 }

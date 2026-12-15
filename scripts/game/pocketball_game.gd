@@ -46,7 +46,7 @@ var friends: Array[String] = []
 ## "PLAY" 치는 중 / "SCORECARD" 홀 끝 스코어카드 / "DONE" 9홀 끝
 var phase := "PLAY"
 ## 스코어카드를 보여 주는 시간 (초). 시험에서는 짧게 해요.
-var scorecard_seconds := 5.0
+var scorecard_seconds := 8.0
 ## 게임 설정 (난이도, 초보 모드, 연속 제한, 프리볼 방식)
 var settings := PocketSettings.new()
 ## 마지막으로 멈춘 자리 (mm). 다음 공까지 흰 점으로 남겨요.
@@ -417,7 +417,7 @@ func _emit_effects(events: Array, broke: bool) -> void:
 			"POCKET":
 				if e["ball"] != 8:
 					var streak: int = e.get("streak", 0)
-					effect.emit("POCKET", {"player": p, "ball": e["ball"], "streak": streak})
+					effect.emit("POCKET", {"player": p, "ball": e["ball"], "streak": streak, "broke": broke})
 					play_sfx("pocket")
 					if not pocket_voiced and not voiced_other:
 						pocket_voiced = true
@@ -494,6 +494,7 @@ func _end_hole(winner: int) -> void:
 		if best_solo == 0 or total < best_solo:
 			best_solo = total
 			SettingsStore.set_values("pocketball", {"best_solo": best_solo})
+	effect.emit("SCORECARD", {"winner": winner})
 	_phase_tween = create_tween()
 	_phase_tween.tween_interval(scorecard_seconds)
 	_phase_tween.tween_callback(_after_scorecard)
@@ -510,6 +511,7 @@ func _after_scorecard() -> void:
 		if not winners.is_empty():
 			voice_requested.emit("champion", winners[0])
 	else:
+		effect.emit("NEXT_HOLE", {})
 		game_match.next_hole()
 		phase = "PLAY"
 		_new_rack()
@@ -519,6 +521,41 @@ func _after_scorecard() -> void:
 		_play_rack_intro(false)
 	queue_redraw()
 	monitor_changed.emit("%s" % ("게임이 끝났어요! R 로 다시 시작" if phase == "DONE" else "%d번째 홀! %s 부터 브레이크" % [game_match.hole, name_of(rules.current)]))
+
+
+## 홀 스코어카드 표 데이터 (하네스 ResultCards.show_card 모양)
+func scorecard_data() -> Dictionary:
+	var solo := player_count == 1
+	var players: Array = []
+	for i in player_count:
+		var cells: Array = []
+		var wins: Array = []
+		for h in game_match.hole_winners.size():
+			var won: bool = solo or game_match.hole_winners[h] == i
+			cells.append("1" if won else "0")
+			if won:
+				wins.append(h)
+		players.append({"name": name_of(i), "color": PoolTheme.PLAYER_COLORS[i], "face": friends[i] if i < friends.size() else "penguin",
+			"cells": cells, "wins": wins, "winner": (not solo) and i == last_hole_winner,
+			"score": ("%d타" % rules.shots[0]) if solo else str(game_match.scores[i])})
+	var title := "%d번 홀 끝" % game_match.hole if solo else "%d번 홀 결과" % game_match.hole
+	return {"title": title, "holes": PoolMatch.HOLES, "score_title": "타수" if solo else "점수", "players": players}
+
+
+## 9홀이 끝난 우승 화면 표 데이터 (하네스 ResultCards.show_champion 모양)
+func champion_data() -> Dictionary:
+	var winners: Array = []
+	for w in game_match.winners():
+		winners.append({"name": name_of(w), "color": PoolTheme.PLAYER_COLORS[w], "face": friends[w] if w < friends.size() else "penguin"})
+	if winners.is_empty():
+		winners.append({"name": name_of(0), "color": PoolTheme.PLAYER_COLORS[0], "face": friends[0] if not friends.is_empty() else "penguin"})
+	var lines: Array = []
+	if player_count == 1:
+		lines.append("총 %d타 · 최고 기록 %d타" % [game_match.solo_total_shots, best_solo])
+	else:
+		for i in player_count:
+			lines.append("%s %d점" % [name_of(i), game_match.scores[i]])
+	return {"subtitle": "9홀 끝", "title": "9홀 끝!" if player_count == 1 else "", "winners": winners, "lines": lines, "footer": ""}
 
 
 ## 혼자 칠 때 8번 일찍 → 같은 홀을 다시 (타수는 이어서)

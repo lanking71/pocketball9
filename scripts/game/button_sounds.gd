@@ -1,4 +1,4 @@
-class_name ButtonSounds
+class_name PocketButtonSounds
 extends Node
 ## 모든 버튼(터치 창, 모니터, F2 메뉴)에 누르는 소리를 한 번에 붙여요. (볼링의 button_sounds.gd 를 본떴어요)
 ## 나중에 생기는 버튼도 저절로 붙어요.

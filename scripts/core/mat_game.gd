@@ -35,3 +35,10 @@ func ball_stopped(_point: Vector2, _mm: Vector2) -> Dictionary:
 ## 공이 매트 밖으로 나갔어요.
 func ball_lost() -> Dictionary:
 	return {"text": "공이 매트 밖으로 나갔어요", "hit": false}
+
+
+## 모니터 "차례 카드" 에 보여 줄 값 (비워 두면 기본 "연습" 카드). 쓸 수 있는 칸은 TurnHeader 설명을 봐요.
+##   {"name": "토끼", "face": "캐릭터 이름표", "color": 선수색, "sub": "3번 홀 / 9홀", "hint": "남은 기회 2번",
+##    "cell_count": 3, "cells": ["3", "5"], "sum": "합 8", "rows": [{"name", "color", "text", "chips"}], "active": 0}
+func show_turn() -> Dictionary:
+	return {}

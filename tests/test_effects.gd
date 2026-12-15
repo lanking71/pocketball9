@@ -48,9 +48,18 @@ func _run() -> void:
 	fx.play("EIGHT_BALL", {"player": 0})
 	await process_frame
 	await process_frame
-	check(fx._confetti.size() > 0, "8 BALL 은 폭죽이 터져요")
+	check(fx.last_tier == "legend", "8 BALL 은 전설(legend) 등급")
 	fx.play("CLEAR")
-	check(not fx.busy() and fx._confetti.is_empty(), "CLEAR 는 모두 지워요")
+	check(not fx.busy(), "CLEAR 는 모두 지워요")
+	# 사건 → 등급 (하네스 ShowEffects 의 5등급)
+	var tiers := {"FOUL": "miss", "MISS": "miss", "EARLY8": "miss", "GROUP": "good", "START": "good",
+		"LAST": "great", "EIGHT_BALL": "legend", "RUN_OUT": "legend", "BREAK_RUN": "legend"}
+	for kind in tiers:
+		check(fx.describe({"kind": kind, "data": {"player": 0}})["tier"] == tiers[kind], "%s 는 %s 등급" % [kind, tiers[kind]])
+	check(fx.describe({"kind": "POCKET", "data": {"player": 0, "ball": 3, "streak": 1}})["tier"] == "good", "공 1개 넣음 = good")
+	check(fx.describe({"kind": "POCKET", "data": {"player": 0, "ball": 3, "streak": 2}})["tier"] == "great", "2연속 = great")
+	check(fx.describe({"kind": "POCKET", "data": {"player": 0, "ball": 3, "streak": 1, "broke": true}})["tier"] == "great", "브레이크에서 넣음 = great")
+	check(fx.describe({"kind": "POCKET", "data": {"player": 0, "ball": 3, "streak": 1}})["text"] == "3번 IN!", "3번 IN! 글자")
 	check(MonitorFx._has_batchim("펭귄") and not MonitorFx._has_batchim("문어"), "받침: 펭귄은 O, 문어는 X")
 
 	# 3) 게임이 보내는 연출 신호

@@ -1,18 +1,19 @@
 class_name MonitorFx
 extends CanvasLayer
-## 모니터(2번 화면) 연출: 큰 글씨 + 캐릭터 표정 + 폭죽, 공이 사람 칸으로 날아가기.
-## 게임(PocketballGame)이 effect(kind, data) 로 알려 주면 줄을 세워서 하나씩 보여 줘요.
+## 모니터(2번 화면) 연출 줄 세우기. 게임(PocketballGame)이 effect(kind, data) 로 알려 주면
+## 줄을 세워서 하나씩, 하네스 연출(ShowEffects)의 "사건 등급"으로 바꿔 보여 줘요. (이 파일은 등급만 정해요)
 ## 연출 도중에 공이 또 멈춰도 결과는 줄 서서 차례대로 나와요. 줄이 길면 조금씩 빨라져요.
 ##
-## kind: GROUP 종류 정해짐 · POCKET 공 넣음 · FOUL 파울 · MISS 미스 · EARLY8 8번 일찍
-##       EIGHT_BALL 홀 승리 · RUN_OUT · BREAK_RUN · LAST 마지막 한 명 승리 · CHAMPION 우승 · CLEAR 모두 지우기
+## 등급:  FOUL·MISS·EARLY8 = miss ("앗! 파울")      GROUP·POCKET(1개)·START = good ("3번 IN!")
+##        POCKET 2연속 이상·브레이크에서 넣음·LAST = great     EIGHT_BALL·RUN_OUT·BREAK_RUN = legend
+##        SCORECARD = 홀 스코어카드   CHAMPION = 우승 화면
+## 공이 사람 칸으로 날아가는 그림만 이 층(CanvasLayer)이 직접 그려요.
 
-const DURATIONS := {"GROUP": 1.4, "POCKET": 0.7, "FOUL": 1.3, "MISS": 0.9, "EARLY8": 1.5,
-	"EIGHT_BALL": 2.4, "START": 2.2, "RUN_OUT": 3.0, "BREAK_RUN": 3.2, "LAST": 1.8, "CHAMPION": 4.5}
-const CONFETTI := {"START": 80, "EIGHT_BALL": 90, "RUN_OUT": 130, "BREAK_RUN": 200, "LAST": 50, "CHAMPION": 220}
+const DURATIONS := {"GROUP": 1.4, "POCKET": 0.9, "FOUL": 1.5, "MISS": 1.1, "EARLY8": 1.6,
+	"EIGHT_BALL": 2.6, "START": 2.2, "RUN_OUT": 3.2, "BREAK_RUN": 3.4, "LAST": 1.9,
+	"SCORECARD": 6.0, "CHAMPION": 4.5, "NEXT_HOLE": 0.05}
 const GOLD := Color(1.0, 0.85, 0.3)
 const RED := Color(1.0, 0.25, 0.25)
-const CONFETTI_COLORS := [Color("ffd24a"), Color("ff6b6b"), Color("6ec8ff"), Color("9dff9d"), Color("ff9ff3"), Color.WHITE]
 
 ## 이름·그림을 알려 주는 게임 (PocketballGame)
 var game
@@ -22,19 +23,24 @@ var screen := Vector2(1080, 1920)
 ## 사람 칸 첫 줄 자리와 줄 간격 (공이 날아가 붙는 곳)
 var card_origin := Vector2(100, 1320)
 var card_step := 46.0
+## 사람 칸마다 공이 붙을 자리 (PoolView 가 알려 줘요). 비어 있으면 card_origin + card_step 으로 계산
+var card_spots: Array = []
+## 공이 날아오기 시작하는 자리 (작은 당구대 가운데)
+var fly_from := Vector2(540, 480)
 ## 줄 서 있는 연출 (맨 앞이 지금 하는 것) — 시험에서 순서를 확인해요
 var queue: Array[Dictionary] = []
 var current: Dictionary = {}
 
 var _canvas := Control.new()
 var _t := 0.0
-var _confetti: Array[Dictionary] = []
-var _rng := RandomNumberGenerator.new()
+## 하네스 연출 묶음 (main 이 넣어 줘요). 없으면 등급 연출은 건너뛰어요 (시험).
+var effects: ShowEffects
+## 마지막으로 부른 등급 (시험에서 확인해요)
+var last_tier := ""
 
 
 func _init() -> void:
 	layer = 7  # 처음 메뉴(8)·설정(9, 10) 아래, 모니터 글씨 위
-	_rng.randomize()
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.size = Vector2(1920, 1920)
 	_canvas.draw.connect(_paint)
@@ -59,7 +65,8 @@ func play(kind: String, data: Dictionary = {}) -> void:
 func clear() -> void:
 	queue.clear()
 	current = {}
-	_confetti.clear()
+	if effects != null:
+		effects.clear()
 	_canvas.queue_redraw()
 
 
@@ -80,19 +87,17 @@ func busy() -> bool:
 func _process(delta: float) -> void:
 	if current.is_empty() and not queue.is_empty():
 		_start(queue.pop_front())
-	if current.is_empty() and _confetti.is_empty():
+	if current.is_empty():
 		return
 	_t += delta
-	if not current.is_empty() and _t >= current["dur"]:
+	if _t >= current["dur"]:
 		current = {}
+		_canvas.queue_redraw()
 		if not queue.is_empty():
 			_start(queue.pop_front())
-	for c in _confetti:
-		c["vel"].y += 900.0 * delta
-		c["pos"] += c["vel"] * delta
-		c["rot"] += c["spin"] * delta
-	_confetti = _confetti.filter(func(c): return c["pos"].y < screen.y + 80.0)
-	_canvas.queue_redraw()
+		return
+	if current["kind"] == "POCKET":
+		_canvas.queue_redraw()
 
 
 func _start(entry: Dictionary) -> void:
@@ -101,28 +106,45 @@ func _start(entry: Dictionary) -> void:
 	var kind: String = entry["kind"]
 	var data: Dictionary = entry["data"]
 	var dur: float = DURATIONS.get(kind, 1.2)
-	if kind == "POCKET" and int(data.get("streak", 0)) >= 2:
-		dur = 1.3
 	if queue.size() >= 3:
 		dur *= 0.6  # 줄이 길면 빨리빨리
 	current["dur"] = dur
-	if CONFETTI.has(kind):
-		_burst(CONFETTI[kind])
+	_show_tier(kind, data)
 
 
-func _burst(count: int) -> void:
-	var center := stage.get_center()
-	for i in count:
-		var angle := _rng.randf_range(-PI, 0.0)
-		var speed := _rng.randf_range(300.0, 1100.0)
-		_confetti.append({"pos": center, "vel": Vector2(cos(angle), sin(angle)) * speed,
-			"color": CONFETTI_COLORS[_rng.randi() % CONFETTI_COLORS.size()],
-			"rot": _rng.randf() * TAU, "spin": _rng.randf_range(-8.0, 8.0), "size": _rng.randf_range(10.0, 22.0)})
+## 사건 하나를 등급 연출로 바꿔요
+func _show_tier(kind: String, data: Dictionary) -> void:
+	var info := describe(current)
+	var tier: String = info.get("tier", "")
+	last_tier = tier if tier != "" else kind.to_lower()
+	if effects == null:
+		return
+	var text: String = info["text"]
+	var sub: String = info["sub"]
+	match kind:
+		"NEXT_HOLE":
+			effects.cards.hide_now()
+			return
+		"SCORECARD":
+			effects.hole_win(game.scorecard_data() if game else {})
+			return
+		"CHAMPION":
+			effects.champion(game.champion_data() if game else {})
+			return
+	match tier:
+		"miss":
+			effects.tier_miss(text, sub)
+		"good":
+			effects.tier_good(text, sub)
+		"great":
+			effects.tier_great(text, sub)
+		"legend":
+			effects.tier_legend(text, sub)
 
 
 # ---------- 그리기 ----------
 
-## 이 연출의 큰 글씨, 색, 표정, 작은 글씨
+## 이 연출의 등급(tier), 큰 글씨, 작은 글씨
 func describe(entry: Dictionary) -> Dictionary:
 	var kind: String = entry["kind"]
 	var data: Dictionary = entry["data"]
@@ -131,39 +153,38 @@ func describe(entry: Dictionary) -> Dictionary:
 	match kind:
 		"GROUP":
 			var group_text := "띠공" if data.get("group", "") == "STRIPE" else "색깔공"
-			return {"text": "%s은 %s!" % [who, group_text] if _has_batchim(who) else "%s는 %s!" % [who, group_text],
-				"color": GOLD, "face": p, "pose": "happy", "size": 96, "sub": ""}
+			return {"tier": "good", "text": "%s은 %s!" % [who, group_text] if _has_batchim(who) else "%s는 %s!" % [who, group_text], "sub": ""}
 		"POCKET":
 			var streak: int = int(data.get("streak", 0))
-			return {"text": "%d연속!" % streak if streak >= 2 else "", "color": GOLD, "face": -1, "pose": "idle",
-				"size": 90 + 14 * mini(streak, 8), "sub": ""}
+			var ball: int = int(data.get("ball", 0))
+			if streak >= 2:
+				return {"tier": "great", "text": "%d연속!" % streak, "sub": "%d번 IN!" % ball}
+			if bool(data.get("broke", false)):
+				return {"tier": "great", "text": "%d번 IN!" % ball, "sub": "브레이크에서 들어갔어요"}
+			return {"tier": "good", "text": "%d번 IN!" % ball, "sub": ""}
 		"FOUL":
 			var next: int = int(data.get("next", -1))
 			var sub := ""
 			if next >= 0:
 				sub = "→ %s  ★ FREE BALL" % (game.name_of(next) if game else "P%d" % (next + 1))
-			return {"text": "FOUL", "color": RED, "face": p, "pose": "head", "size": 150, "sub": sub}
+			return {"tier": "miss", "text": "앗! 파울", "sub": sub}
 		"MISS":
-			return {"text": "아쉬워요", "color": Color.WHITE, "face": -1, "pose": "idle", "size": 100, "sub": ""}
+			return {"tier": "miss", "text": "앗! 아쉬워요", "sub": ""}
 		"START":
-			return {"text": "GAME START!", "color": GOLD, "face": p, "pose": "happy", "size": 150, "sub": "첫 브레이크는 %s!" % who}
+			return {"tier": "good", "text": "GAME START!", "sub": "첫 브레이크는 %s!" % who}
 		"EARLY8":
-			return {"text": "EARLY 8…", "color": RED, "face": p, "pose": "head", "size": 140, "sub": "%s 탈락" % who}
+			return {"tier": "miss", "text": "앗! 8번 일찍", "sub": "%s 탈락" % who}
 		"EIGHT_BALL":
-			return {"text": "8 BALL!", "color": GOLD, "face": p, "pose": "happy", "size": 190, "sub": "%s 홀 승리" % who}
+			return {"tier": "legend", "text": "8 BALL!", "sub": "%s 홀 승리" % who}
 		"RUN_OUT":
-			return {"text": "RUN OUT!", "color": GOLD, "face": p, "pose": "trophy", "size": 180, "sub": "%s 한 차례에 끝!" % who}
+			return {"tier": "legend", "text": "RUN OUT!", "sub": "%s 한 차례에 끝!" % who}
 		"BREAK_RUN":
-			return {"text": "BREAK & RUN!", "color": GOLD, "face": p, "pose": "trophy", "size": 150, "sub": "%s 브레이크부터 8번까지!" % who}
+			return {"tier": "legend", "text": "BREAK & RUN!", "sub": "%s 브레이크부터 8번까지!" % who}
 		"LAST":
-			return {"text": "홀 승리!", "color": GOLD, "face": p, "pose": "happy", "size": 140, "sub": "%s만 남았어요" % who}
-		"CHAMPION":
-			var names: PackedStringArray = []
-			for w in data.get("winners", []):
-				names.append(game.name_of(int(w)) if game else "P%d" % (int(w) + 1))
-			return {"text": " · ".join(names), "color": GOLD, "face": -2, "pose": "trophy", "size": 130,
-				"sub": "공동 우승!" if names.size() > 1 else "우승!"}
-	return {"text": "", "color": Color.WHITE, "face": -1, "pose": "idle", "size": 100, "sub": ""}
+			return {"tier": "great", "text": "홀 승리!", "sub": "%s만 남았어요" % who}
+		"SCORECARD", "CHAMPION":
+			return {"tier": "", "text": "", "sub": ""}
+	return {"tier": "", "text": "", "sub": ""}
 
 
 ## 받침 있는 이름이면 "은", 없으면 "는"
@@ -177,68 +198,17 @@ static func _has_batchim(word: String) -> bool:
 
 
 func _paint() -> void:
-	for c in _confetti:
-		_canvas.draw_set_transform(c["pos"], c["rot"], Vector2.ONE)
-		_canvas.draw_rect(Rect2(-c["size"] / 2.0, -c["size"] / 4.0, c["size"], c["size"] / 2.0), c["color"])
-	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if current.is_empty():
+	if current.is_empty() or current["kind"] != "POCKET":
 		return
-	var kind: String = current["kind"]
-	var info := describe(current)
-	var dur: float = current["dur"]
-	var a := minf(clampf(_t / 0.12, 0.0, 1.0), clampf((dur - _t) / 0.25, 0.0, 1.0))
-	var pop := 0.7 + 0.3 * _ease_out_back(clampf(_t / 0.28, 0.0, 1.0))
-	if kind == "POCKET":
-		_paint_flying_ball(current["data"], clampf(_t / 0.6, 0.0, 1.0))
-		if info["text"] != "":
-			_paint_banner(info, a, pop)
-		return
-	_canvas.draw_rect(stage, Color(0.02, 0.07, 0.04, 0.96 * a))
-	_canvas.draw_rect(stage, Color(GOLD, 0.7 * a), false, 4.0)
-	_paint_banner(info, a, pop)
-
-
-func _paint_banner(info: Dictionary, a: float, pop: float) -> void:
-	var center := stage.get_center()
-	var font := ThemeDB.fallback_font
-	var face: int = info["face"]
-	var has_face := face != -1
-	var text_y := center.y + (62.0 if has_face else 20.0)
-	if has_face:
-		var r := 62.0 * pop
-		if face == -2:
-			var winners: Array = current["data"].get("winners", [])
-			for i in winners.size():
-				var id := _friend_id(int(winners[i]))
-				if id != "":
-					var x := center.x + (i - (winners.size() - 1) / 2.0) * r * 3.2
-					SeaFriends.draw(_canvas, id, Vector2(x, center.y - 92.0), r, info["pose"], _t)
-		else:
-			var id := _friend_id(face)
-			if id != "":
-				SeaFriends.draw(_canvas, id, Vector2(center.x, center.y - 92.0), r, info["pose"], _t)
-	var size := int(info["size"] * pop)
-	var text: String = info["text"]
-	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	if width > stage.size.x * 0.92:
-		size = int(size * stage.size.x * 0.92 / width)
-	var color: Color = info["color"]
-	var pos := Vector2(stage.position.x, text_y + size * 0.35)
-	_canvas.draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, stage.size.x, size, 14, Color(0, 0, 0, a))
-	_canvas.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_CENTER, stage.size.x, size, Color(color, a))
-	var sub: String = info["sub"]
-	if sub != "":
-		var sub_pos := Vector2(stage.position.x, pos.y + 64.0)
-		_canvas.draw_string_outline(font, sub_pos, sub, HORIZONTAL_ALIGNMENT_CENTER, stage.size.x, 44, 8, Color(0, 0, 0, a))
-		_canvas.draw_string(font, sub_pos, sub, HORIZONTAL_ALIGNMENT_CENTER, stage.size.x, 44, Color(1, 1, 1, a))
+	_paint_flying_ball(current["data"], clampf(_t / 0.6, 0.0, 1.0))
 
 
 ## 넣은 공이 사람 칸으로 날아가 붙어요
 func _paint_flying_ball(data: Dictionary, k: float) -> void:
 	var ball: int = int(data.get("ball", 1))
 	var p: int = int(data.get("player", 0))
-	var from := stage.get_center()
-	var to := card_origin + Vector2(0, card_step * p)
+	var from := fly_from
+	var to: Vector2 = card_spots[p] if p < card_spots.size() else card_origin + Vector2(0, card_step * p)
 	var e := k * k * (3.0 - 2.0 * k)
 	var pos := from.lerp(to, e) + Vector2(0, -sin(e * PI) * 120.0)
 	var r := lerpf(46.0, 16.0, e)
