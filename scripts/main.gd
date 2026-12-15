@@ -36,6 +36,9 @@ var touch_layer := CanvasLayer.new()
 var status_label := RichTextLabel.new()  ## 사람 칸·스코어카드 (게임에 status_bbcode() 가 있을 때만)
 var quit_button := Button.new()
 var button_sounds := PocketButtonSounds.new()  ## 모든 버튼에 누름 소리
+## golf_traker 가 "공이 굴러가기 시작했어요(TRACK START)" 하고 알린 뒤인가? 게임이 칠 준비가 된 때(처음 메뉴·시작 연출이 아닐 때)
+## 시작한 굴림만 true. 이게 true 일 때 온 RESULT 만 "친 공"으로 받아요.
+var _track_live := false
 var _welcomed := false  ## 환영 소리는 켤 때 한 번만
 var pocket_audio := PocketAudio.new()  ## 포켓볼 효과음·캐릭터 멘트 (줄 서서)
 var effects := PoolEffects.new()  ## 하네스 연출 묶음 (큰 글자·폭죽·스코어카드·우승 화면)
@@ -143,6 +146,7 @@ func _build_mat() -> void:
 	if game.has_signal("effect"):
 		monitor_fx.game = game
 		game.connect("effect", monitor_fx.play)
+		game.effect.connect(func(kind: String, _d): if kind in ["CLEAR", "NEXT_HOLE"]: _clear_pending_signals())
 	mat_view.set_mapping(mapping)
 	game.relayout()
 	input_source.add_child(mouse_simulator)
@@ -259,14 +263,16 @@ func _connect_signals() -> void:
 	input_source.notice.connect(func(text):
 		if not calibration.active:
 			info_label.text = text)
-	input_source.ball_track_started.connect(func(_s): ball_trail.start(); mat_view.clear_stop(); live_table.start_track())
+	input_source.ball_track_started.connect(func(_s):
+		_track_live = _shot_ready()  # 처음 메뉴나 시작 연출 중에 시작한 굴림은 친 공이 아니에요
+		ball_trail.start(); mat_view.clear_stop(); live_table.start_track())
 	input_source.ball_moved.connect(func(point, _s):
 		ball_trail.add_point(point)
 		live_table.add_point_mm(tracker_client.mapping.pixel_to_mm(point)))
 	input_source.ball_stopped.connect(func(_p, _s): live_table.finish_track())
 	input_source.ball_lost.connect(func(_s): live_table.finish_track())
 	input_source.ball_path.connect(func(path, _s): ball_trail.finish(path))
-	input_source.ball_track_cancelled.connect(func(_s): ball_trail.clear())
+	input_source.ball_track_cancelled.connect(func(_s): ball_trail.clear(); _track_live = false)
 	# 공이 굴러가는 동안 굴러가는 소리 (볼링 roll 처럼). 멈추거나 놓치면 꺼요.
 	input_source.ball_track_started.connect(func(_s): pocket_audio.start_roll())
 	input_source.ball_stopped.connect(func(_p, _s): pocket_audio.stop_roll())
@@ -276,18 +282,62 @@ func _connect_signals() -> void:
 
 # ---------- 게임 흐름 ----------
 
+## 치기 준비가 됐나: 처음 메뉴도 아니고 시작 연출(공 떨어지기)도 아니고 홀 중간이에요
+func _shot_ready() -> bool:
+	return not setup.visible and not input_source.blocked and game.phase == "PLAY" and not game.call("is_intro_running")
+
+
+## 볼트래커가 보낸 결과를 "친 공"으로 받아도 되나? 안 되면 이유 글자를 돌려줘요 ("" = 받아요)
+## ① 처음 메뉴·시작 연출 중에 시작한 굴림이거나 굴림(TRACK START) 없이 온 RESULT ② 출발 원 안에서 거의 안 움직이고 멈춘 공
+func _reject_reason(source: String, mm: Vector2, check_start_circle: bool) -> String:
+	if source != "golf_traker":
+		return ""  # 마우스 시험은 굴림 신호가 없어요
+	if not _track_live:
+		return "치기 전에 온 신호라서 버렸어요 (처음 메뉴·시작 연출 중이거나 굴림 시작 없음)"
+	if check_start_circle and mm.x >= 0.0:
+		var start := tracker_client.mapping.start_circle()
+		if start.z > 0.0 and mm.distance_to(Vector2(start.x, start.y)) <= start.z:
+			return "공이 출발 원 안에서 멈췄어요 (거의 안 움직임)"
+	return ""
+
+
+## 남아 있던 신호를 모두 비워요 (처음부터·새 홀·처음 메뉴)
+func _clear_pending_signals() -> void:
+	_track_live = false
+	tracker_client.filter.reset()
+	ball_trail.clear()
+	live_table.clear_track()
+	pocket_audio.stop_roll()
+
+
 func _on_ball_stopped(point: Vector2, source: String) -> void:
 	if ball_trail.rolling:
 		ball_trail.finish()
+	var mm := tracker_client.mapping.pixel_to_mm(point)
+	var why := _reject_reason(source, mm, true)
+	if why != "":
+		tracker_client.note(why)
+		print("[신호 버림] %s" % why)
+		_track_live = false
+		pocket_audio.stop_roll()
+		return
+	_track_live = false
 	if source == "마우스":
 		ball_marker.show_at(point)  # 진짜 공은 매트 위에 있으니 마우스일 때만 그려요
-	var mm := tracker_client.mapping.pixel_to_mm(point)
 	_show_result(game.ball_stopped(point, mm), mm)
 
 
-func _on_ball_lost(_source: String) -> void:
+func _on_ball_lost(source: String) -> void:
 	if ball_trail.rolling:
 		ball_trail.finish()
+	var why := _reject_reason(source, Vector2(-1, -1), false)
+	if why != "":
+		tracker_client.note(why)
+		print("[신호 버림] %s" % why)
+		_track_live = false
+		pocket_audio.stop_roll()
+		return
+	_track_live = false
 	_show_result(game.ball_lost(), tracker_client.last_seen_mm)
 
 
@@ -391,6 +441,7 @@ func _sync_game_settings_ui() -> void:
 
 ## 처음 메뉴를 열어요 (게임 시작 전, 그만두기)
 func _open_setup() -> void:
+	_clear_pending_signals()
 	pocket_audio.clear()
 	pocket_audio.stop_roll()
 	pocket_audio.set_bgm("menu")  # 처음 메뉴: 당구장 느낌 배경 음악
@@ -412,6 +463,7 @@ func _open_setup() -> void:
 
 ## 처음 메뉴에서 "게임 시작": 고른 친구들로 새 게임
 func _on_setup_start(count: int, friends: Array) -> void:
+	_clear_pending_signals()
 	pocket_audio.clear()  # 친구 인사 멘트가 남아 있으면 끊고 새로 시작
 	pocket_audio.set_bgm("game")  # 배경 음악은 게임 중에는 아주 작게
 	setup.visible = false

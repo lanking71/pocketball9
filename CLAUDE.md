@@ -31,6 +31,7 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
   소리 로그: `[SFX] 이름` / `[VOICE] 파일 (캐릭터)` 가 출력 창에 찍혀요 (`PocketAudio`, F2 "소리 로그"로 끄기). ② 모니터는 `PoolBackdrop`(배경) + `PoolView`(로고·홀 배지·큰 캐릭터·사람 카드·공 15개 줄·스코어카드)이 그려요. 공 그림은 `BallArt` 하나를 매트와 모니터가 같이 써요. 옛 글자 줄(`status_bbcode`)은 안 보여 줘요(시험용으로만 남음).
   `tools/mock_golf_tracker.py --mat 3000x1000` 으로 작은 매트를 시험해요.
   **공 크기(7-2 뒤 키움)**: 지름 아마추어 360 / 프로 255 / 투어프로 180mm (`PoolTable.RADIUS_*`). 작은 매트는 "세모 랙 5줄이 당구대 세로에 들어가는 크기"(`max_fit_radius`, 5% 걸침 봐줌, 맨 뒷줄 모서리 공이 포켓과 안 겹침)까지 비율로 줄여요. 맞힘 거리는 공 반지름 + 21. 작은 당구대(`LiveTable`)는 F2 "매트 180도 돌리기"를 따라 돌아요.
+  **볼트래커 결과 받는 규칙**: golf_traker 의 RESULT 는 "처음 메뉴·시작 연출이 아닐 때 시작한 굴림(TRACK START)" 뒤에 온 것만 친 공으로 받아요(`main.gd` `_track_live`). 출발 원 안에서 멈춘 공은 안 세고, 새 홀·처음부터·처음 메뉴 때 남은 신호를 비워요. 마우스 시험은 그대로예요. 시험: `tests/test_early_result.gd`.
   **7-2 모니터 디자인 (하네스 부품 + 당구 테마)**: `scripts/core/show/`(템플릿 부품 그대로)와 새 `sound_board.gd`·`docs/MONITOR_DESIGN.md`·`/show-check` 를 들여왔어요. 이 게임이 얹은 것:
   `PoolTheme`(테마: 짙은 당구장 색·노란 조명·선수 4색) · `PoolBackdrop`(ThemedBackdrop 상속: 초록 갓 조명 3개·나무 허리벽+금색 띠·분홍 네온 "8 BALL") ·
   `LiveTable`(LiveViewBase 상속: 작은 당구대. 매트와 같은 mm 로 공을 그리고 골프공 꼬리, 넣은 공은 포켓으로 굴러감) · `PoolView`(시안 배치: 제목·HOLE 배지·작은 당구대·차례 큰 칸·사람 카드(세로 카드)·남은 공 줄, "N연속!" 기울어진 글씨) ·
