@@ -34,6 +34,10 @@ var touch_layer := CanvasLayer.new()
 var status_label := RichTextLabel.new()  ## 사람 칸·스코어카드 (게임에 status_bbcode() 가 있을 때만)
 var player_buttons: Array[Button] = []
 var quit_button := Button.new()
+var game_settings_button := Button.new()
+var game_settings_panel := GameSettingsPanel.new()
+var settings_label := Label.new()  ## 모니터 위쪽 작은 글자: 지금 설정
+var _f2_rows := {}  ## F2 설정 화면에 끼운 게임 설정 칸들 (key -> OptionButton)
 var balls_label := RichTextLabel.new()  ## 남은 공 줄 (게임에 balls_bbcode() 가 있을 때만)
 var restart_button := Button.new()
 var settings_button := Button.new()
@@ -167,7 +171,21 @@ func _build_monitor() -> void:
 	quit_button.add_theme_font_size_override("font_size", 40)
 	quit_button.pressed.connect(_on_quit_pressed)
 	touch_layer.add_child(quit_button)
+	game_settings_button.text = "🎱 게임 설정"
+	game_settings_button.focus_mode = Control.FOCUS_NONE
+	game_settings_button.add_theme_font_size_override("font_size", 40)
+	game_settings_button.pressed.connect(func(): game_settings_panel.visible = not game_settings_panel.visible)
+	touch_layer.add_child(game_settings_button)
+	game_settings_panel.cycle_pressed.connect(func(key: String):
+		sounds.play("select")
+		game.call("cycle_setting", key))
+	touch_layer.add_child(game_settings_panel)
+	settings_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	settings_label.add_theme_font_size_override("font_size", 24)
+	settings_label.add_theme_color_override("font_color", Color(0.8, 0.95, 0.8))
+	add_child(settings_label)
 	add_child(settings_menu)
+	_extend_settings_menu()
 	control_window.visible = false
 	add_child(control_window)
 	control_window.window_input.connect(_on_window_input)
@@ -264,6 +282,48 @@ func _update_balls_label() -> void:
 		var on: bool = has_players and game.get("player_count") == i + 1
 		player_buttons[i].text = ("●%d명" if on else "%d명") % (i + 1)
 	quit_button.visible = game.has_method("quit_match")
+	game_settings_button.visible = game.has_method("set_setting")
+	_sync_game_settings_ui()
+
+
+## F2 설정 화면에 게임 설정 4칸을 끼워요. (scripts/core 는 안 고치고, 만들어진 메뉴 안에 칸만 더해요)
+func _extend_settings_menu() -> void:
+	if not game.has_method("set_setting") or settings_menu._info_check == null:
+		return
+	var box: Container = settings_menu._info_check.get_parent()
+	var at: int = settings_menu._info_check.get_index() + 1
+	var head := settings_menu._label("게임 설정 (포켓볼)", 32, Color(1, 0.85, 0.4))
+	box.add_child(head)
+	box.move_child(head, at)
+	at += 1
+	var rows := {
+		"difficulty": ["난이도 (공 크기)", PocketSettings.DIFFICULTIES.map(func(d): return "%s (공 지름 %d mm)" % [d["name"], d["diameter"]])],
+		"beginner": ["초보 모드 (8번 일찍 = 파울만)", ["끔", "켬"]],
+		"streak": ["한 차례 최대 연속", PocketSettings.STREAKS.map(func(n): return "제한 없음" if n == 0 else "%d번" % n)],
+		"free_mode": ["프리볼 방식", PocketSettings.FREE_MODES]}
+	for key in PocketSettings.KEYS:
+		var choice := OptionButton.new()
+		for item in rows[key][1]:
+			choice.add_item(item)
+		choice.item_selected.connect(func(index: int): game.call("set_setting", key, index))
+		var row: Control = settings_menu._row(rows[key][0], choice)
+		box.add_child(row)
+		box.move_child(row, at)
+		at += 1
+		_f2_rows[key] = choice
+	settings_menu.visibility_changed.connect(_sync_game_settings_ui)
+
+
+## 게임 설정 값을 F2 칸·터치 버튼·모니터 글자에 맞춰요
+func _sync_game_settings_ui() -> void:
+	if not game.has_method("set_setting"):
+		return
+	var settings: PocketSettings = game.get("settings")
+	for key in _f2_rows:
+		(_f2_rows[key] as OptionButton).select(settings.value_of(key))
+	game_settings_panel.refresh(settings)
+	settings_label.text = game.call("settings_text")
+	settings_label.visible = true
 
 
 func _on_player_count_pressed(count: int) -> void:
@@ -497,16 +557,18 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 		_place(title_label, Rect2(40, 40, 1000, 160))
 		_place(info_label, stage)
 		_place(balls_label, Rect2(20, 1100, 1040, 60))
-		_place(status_label, Rect2(20, 1165, 1040, 280))
-		_place(tracker_label, Rect2(40, 1450, 1000, 40))
-		_place(help_label, Rect2(40, 1492, 1000, 40))
+		_place(settings_label, Rect2(20, 205, 1040, 40))
+		_place(status_label, Rect2(20, 1165, 1040, 240))
+		_place(tracker_label, Rect2(40, 1408, 1000, 36))
+		_place(help_label, Rect2(40, 1446, 1000, 36))
 		_miss_info.position = Vector2(40, 1680)
 	else:
 		stage = Rect2(360, 280, 1200, 440)
 		_place(title_label, Rect2(40, 30, 1840, 120))
 		_place(info_label, stage)
 		_place(balls_label, Rect2(260, 725, 1400, 52))
-		_place(status_label, Rect2(360, 160, 1200, 120))
+		_place(settings_label, Rect2(40, 150, 1840, 36))
+		_place(status_label, Rect2(360, 190, 1200, 90))
 		_place(tracker_label, Rect2(40, 780, 1840, 70))
 		_place(help_label, Rect2(40, 860, 1840, 40))
 		_miss_info.position = Vector2(60, 920)
@@ -547,7 +609,7 @@ func _place_buttons(screen: Vector2, portrait: bool) -> void:
 		_place(restart_button, Rect2(60, 1765, 470, 130))
 		_place(settings_button, Rect2(550, 1765, 470, 130))
 		if home_button:
-			_place(home_button, Rect2(60, 1655, 960, 100))
+			_place(home_button, Rect2(550, 1610, 470, 100))
 	elif home_button:
 		# 가로 화면: 버튼 3개를 나란히
 		_place(restart_button, Rect2(screen.x / 2.0 - 720, 950, 460, 100))
@@ -559,19 +621,29 @@ func _place_buttons(screen: Vector2, portrait: bool) -> void:
 
 
 func _place_player_buttons(portrait: bool) -> void:
+	if _control_on:
+		# 결과 글자(2줄)가 인원 버튼과 안 겹치게 터치 창 글자 칸을 위로 올려요 (scripts/core 는 그대로)
+		control_window.status_label.position = Vector2(60, 10)
+		control_window.status_label.size = Vector2(1800, 230)
 	for i in player_buttons.size():
 		if _control_on:
-			_place(player_buttons[i], Rect2(510 + i * 230, 280, 210, 100))
+			_place(player_buttons[i], Rect2(510 + i * 230, 265, 210, 105))
 		elif portrait:
-			_place(player_buttons[i], Rect2(40 + i * 180, 1540, 170, 105))
+			_place(player_buttons[i], Rect2(40 + i * 180, 1495, 170, 100))
 		else:
 			_place(player_buttons[i], Rect2(40, 300 + i * 110, 250, 100))
 	if _control_on:
 		_place(quit_button, Rect2(1450, 400, 360, 260))
+		_place(game_settings_button, Rect2(1300, 720, 420, 130))
+		_place(game_settings_panel, Rect2(360, 100, 1200, 820))
 	elif portrait:
-		_place(quit_button, Rect2(770, 1540, 270, 105))
+		_place(quit_button, Rect2(770, 1495, 270, 100))
+		_place(game_settings_button, Rect2(60, 1610, 470, 100))
+		_place(game_settings_panel, Rect2(40, 480, 1000, 820))
 	else:
 		_place(quit_button, Rect2(40, 750, 250, 100))
+		_place(game_settings_button, Rect2(40, 860, 250, 100))
+		_place(game_settings_panel, Rect2(360, 60, 1200, 820))
 
 
 func _place(control: Control, rect: Rect2) -> void:

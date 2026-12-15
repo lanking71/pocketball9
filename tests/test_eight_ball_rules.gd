@@ -170,6 +170,7 @@ func _run() -> void:
 	check(r.roll_break(rng, range(1, 16)).has(8), "8번 확률 1 이면 꼭 8번")
 	check(r.roll_break(rng, range(1, 16), false).is_empty(), "일리걸이면 아무것도 없음")
 
+	_option_tests()
 	_match_tests()
 	print("통과 %d개, 실패 %d개" % [passed, failed])
 	if failed == 0:
@@ -218,3 +219,53 @@ func _match_tests() -> void:
 	solo.rules.shot(0)
 	solo.finish_hole(0)
 	check(solo.solo_total_shots == 2 and solo.winners() == [0], "혼자: 타수 합")
+
+
+func _option_tests() -> void:
+	# 연속 제한 5번 = 5번째 넣고 차례 넘김
+	var r := EightBallRules.new(2)
+	r.max_streak = 5
+	r.break_shot(true, [9])     # P1 STRIPE (브레이크 공은 연속에 안 세요)
+	for n in [10, 11, 12, 13]:
+		r.shot(n)
+	check(r.current == 0 and r.streak == 4, "4번째까지는 계속")
+	var ev := r.shot(14)
+	check(r.current == 1 and r.streak == 0 and not r.free_ball and has_event(ev, "STREAK_LIMIT"), "5번째 넣고 차례 넘김 (프리볼 없음)")
+	check(ev.filter(func(e): return e["type"] == "STREAK_LIMIT")[0]["count"] == 5, "STREAK_LIMIT 에 5번")
+	# 제한 없음이면 계속
+	r = EightBallRules.new(2)
+	r.break_shot(true, [9])
+	for n in [10, 11, 12, 13, 14, 15]:
+		r.shot(n)
+	check(r.current == 0, "제한 없음: 계속")
+	# 혼자 칠 때는 연속 제한 없음
+	r = EightBallRules.new(1)
+	r.max_streak = 3
+	r.break_shot(true, [9])
+	for n in [10, 11, 12, 13]:
+		r.shot(n)
+	check(r.current == 0, "혼자는 연속 제한 없음")
+	# 미스하면 연속이 끊겨요
+	r = EightBallRules.new(2)
+	r.max_streak = 3
+	r.break_shot(true, [9])
+	r.shot(10)
+	r.shot(11)
+	r.shot(0)
+	r.shot(0)
+	r.shot(12)
+	check(r.current == 0 and r.streak == 1, "차례가 바뀌면 연속은 0부터")
+	# 프리볼 "아무 데나": 첫 실수 봐주기 없음
+	r = EightBallRules.new(2)
+	r.free_anywhere = true
+	r.break_shot(true, [2])
+	r.shot(10)  # 파울 → P2 프리볼
+	check(r.current == 1 and r.free_ball, "아무 데나: 프리볼 받음")
+	ev = r.shot(0)
+	check(r.current == 0 and not has_event(ev, "FREE_RETRY"), "아무 데나: 미스하면 한 번 더 없이 차례 넘김")
+	# 초보 모드 8번 일찍 = 파울 (다음 사람 프리볼)
+	r = EightBallRules.new(2)
+	r.beginner_mode = true
+	r.break_shot(true, [2])
+	ev = r.shot(8)
+	check(not r.eliminated[0] and r.current == 1 and r.free_ball, "초보 모드: 8번 일찍 = 파울 + 다음 사람 프리볼")

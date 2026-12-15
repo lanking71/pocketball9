@@ -9,7 +9,7 @@ extends RefCounted
 ##   POCKET(ball, player)  GROUP_SET(player, group_set)  FOUL(player, kind)  MISS(player)
 ##   FREE_BALL(player = 프리볼 받는 사람)  FREE_RETRY(player = 한 번 더 치는 사람)
 ##   ELIMINATED(player, reason)  HOLE_WIN(player)  HOLE_FAIL(player, 혼자 칠 때 8번 일찍)
-##   TURN(player = 다음 차례)  RESPOT_EIGHT(브레이크에 들어간 8번을 다시 놓아야 해요)
+##   STREAK_LIMIT(player, count = 연속 제한에 걸려 차례 넘김)  TURN(player = 다음 차례)  RESPOT_EIGHT(브레이크에 들어간 8번을 다시 놓아야 해요)
 
 const NONE := "NONE"
 const SOLID := "SOLID"
@@ -41,6 +41,12 @@ var broken := false
 var beginner_mode := false
 ## 브레이크에 8번이 들어갈 확률
 var eight_chance := EIGHT_CHANCE_DEFAULT
+## 한 차례 최대 연속 (0 = 제한 없음). 이만큼 연속으로 넣으면 공을 넣어도 차례가 넘어가요.
+var max_streak := 0
+## 프리볼 방식: false = 첫 실수 봐주기, true = 공 아무 데나 놓기 (이때는 "한 번 더" 없음)
+var free_anywhere := false
+## 이번 차례에 연속으로 넣은 공 수 (브레이크는 안 세요)
+var streak := 0
 
 
 func _init(count: int = 2) -> void:
@@ -67,6 +73,7 @@ func start_hole(breaker: int, count: int = 0, keep_shots := false) -> void:
 	winner = -1
 	failed = false
 	broken = false
+	streak = 0
 
 
 static func group_of(n: int) -> String:
@@ -185,7 +192,7 @@ func shot(hit: int, foul_kind := "") -> Array:
 		return events
 	if hit == 0:
 		events.append({"type": "MISS", "player": p})
-		if free_ball:
+		if free_ball and not free_anywhere:
 			free_ball = false
 			events.append({"type": "FREE_RETRY", "player": p})
 		else:
@@ -207,12 +214,16 @@ func shot(hit: int, foul_kind := "") -> Array:
 	if groups[p] == NONE:
 		groups[p] = group
 		events.append({"type": "GROUP_SET", "player": p, "group_set": group})
+	streak += 1
+	if max_streak > 0 and player_count > 1 and streak >= max_streak:
+		events.append({"type": "STREAK_LIMIT", "player": p, "count": streak})
+		_pass_turn(false, events)
 	return events
 
 
 func _redo_as_miss(events: Array, p: int) -> Array:
 	events.append({"type": "MISS", "player": p})
-	if free_ball:
+	if free_ball and not free_anywhere:
 		free_ball = false
 		events.append({"type": "FREE_RETRY", "player": p})
 	else:
@@ -244,7 +255,7 @@ func _foul(kind: String, events: Array, force_pass := false) -> void:
 	events.append({"type": "FOUL", "player": p, "kind": kind})
 	if player_count == 1:
 		return
-	if free_ball and not force_pass:
+	if free_ball and not force_pass and not free_anywhere:
 		free_ball = false
 		events.append({"type": "FREE_RETRY", "player": p})
 		return
@@ -275,6 +286,7 @@ func _pass_turn(give_free_ball: bool, events: Array) -> void:
 		if not eliminated[next]:
 			break
 	current = next
+	streak = 0
 	free_ball = give_free_ball
 	if give_free_ball:
 		events.append({"type": "FREE_BALL", "player": next})

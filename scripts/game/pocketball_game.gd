@@ -36,8 +36,8 @@ var player_count := 2
 var phase := "PLAY"
 ## 스코어카드를 보여 주는 시간 (초). 시험에서는 짧게 해요.
 var scorecard_seconds := 5.0
-## 초보 모드 (8번 일찍이어도 파울만). 설정 화면은 단계 4.
-var beginner_mode := false
+## 게임 설정 (난이도, 초보 모드, 연속 제한, 프리볼 방식)
+var settings := PocketSettings.new()
 ## 마지막으로 멈춘 자리 (mm). 다음 공까지 흰 점으로 남겨요.
 var last_stop := Vector2.INF
 ## 시험용: 0보다 크면 브레이크 때 이 씨앗을 써요 (아니면 무작위)
@@ -74,6 +74,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	settings.load_saved()
 	player_count = clampi(int(SettingsStore.get_value("pocketball", "players", 2)), 1, 4)
 	best_solo = int(SettingsStore.get_value("pocketball", "best_solo", 0))
 	reset()
@@ -89,10 +90,49 @@ func reset() -> void:
 		_phase_tween.kill()
 	phase = "PLAY"
 	last_stop = Vector2.INF
-	game_match.start(player_count, beginner_mode)
+	game_match.start(player_count, settings.beginner)
+	_apply_rule_options()
 	_new_rack()
 	queue_redraw()
 	monitor_changed.emit("")
+
+
+## 설정 값을 규칙(EightBallRules)에 넣어요
+func _apply_rule_options() -> void:
+	rules.beginner_mode = settings.beginner
+	rules.max_streak = settings.max_streak()
+	rules.free_anywhere = settings.free_anywhere()
+
+
+## 설정 하나를 바꿔요 (F2 설정 화면). 난이도는 브레이크 전이면 바로, 홀 도중이면 다음 홀부터.
+func set_setting(key: String, value: int) -> void:
+	if not settings.set_value(key, value):
+		return
+	_settings_changed(key)
+
+
+## 터치 버튼: 다음 값으로
+func cycle_setting(key: String) -> void:
+	settings.cycle(key)
+	_settings_changed(key)
+
+
+func _settings_changed(key: String) -> void:
+	_apply_rule_options()
+	var note := ""
+	if key == "difficulty":
+		if phase == "PLAY" and not rules.broken:
+			_new_rack()
+			note = "공 크기가 바뀌었어요 (%s)" % PocketSettings.DIFFICULTIES[settings.difficulty]["name"]
+		else:
+			note = "난이도는 다음 홀부터 바뀌어요 (%s)" % PocketSettings.DIFFICULTIES[settings.difficulty]["name"]
+	queue_redraw()
+	monitor_changed.emit(note)
+
+
+## 모니터 위쪽 작은 글자
+func settings_text() -> String:
+	return settings.summary()
 
 
 func relayout() -> void:
@@ -120,7 +160,7 @@ func quit_match() -> void:
 func _new_rack() -> void:
 	_stop_animations()
 	_mat_seen = mapping.mat_mm if mapping != null else PoolTable.REF_MAT
-	table = PoolTable.new(_mat_seen, table.ball_radius)
+	table = PoolTable.new(_mat_seen, settings.radius())
 	balls = table.rack_positions()
 	pocketed.clear()
 	pockets_by_player.clear()
@@ -208,6 +248,10 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 		hit = true
 	var winner := -1
 	var failed := false
+	var streak_stop := false
+	for e in events:
+		if e["type"] == "STREAK_LIMIT":
+			streak_stop = true
 	for e in events:
 		var p: int = e.get("player", 0)
 		match e["type"]:
@@ -216,7 +260,7 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 					lines.append("8번! %s 홀 승리" % player_name(p) if player_count > 1 else "8번! 홀 끝")
 					hit = true
 				elif not broke:
-					lines.append("%d번 들어감! 계속" % e["ball"])
+					lines.append("%d번 들어감!" % e["ball"] + ("" if streak_stop else " 계속"))
 					hit = true
 			"GROUP_SET":
 				lines.append("%s %s!" % [player_name(p), GROUP_NAMES[e["group_set"]]] if player_count > 1
@@ -224,7 +268,9 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 			"FOUL":
 				lines.append(_foul_text(e["kind"]))
 			"FREE_BALL":
-				lines.append("→ %s 프리볼" % player_name(p))
+				lines.append("→ %s 프리볼" % player_name(p) + (" (어디서든 OK)" if rules.free_anywhere else ""))
+			"STREAK_LIMIT":
+				lines.append("연속 %d번! 다음 사람" % e["count"])
 			"FREE_RETRY":
 				lines.append("프리볼! 한 번 더 쳐요")
 			"MISS":
@@ -426,7 +472,7 @@ func status_bbcode() -> String:
 	if player_count == 1:
 		turn = "[color=#ffd24a]지금 %d번째 샷[/color]" % (rules.shots[0] + 1)
 	if rules.free_ball:
-		turn += "  ★프리볼"
+		turn += "  ★프리볼 (아무 데나)" if rules.free_anywhere else "  ★프리볼"
 	if not rules.broken:
 		turn += "  (브레이크!)"
 	lines.append("[center][font_size=48]%s[/font_size][/center]" % turn)
@@ -539,14 +585,24 @@ func _draw_hints() -> void:
 		draw_line(_px(c + Vector2(-d, -d)), _px(c + Vector2(d, d)), LINE_COLOR, 14.0)
 		draw_line(_px(c + Vector2(-d, d)), _px(c + Vector2(d, -d)), LINE_COLOR, 14.0)
 	if phase == "PLAY" and rules.free_ball and mapping != null:
-		var start := mapping.start_circle()
-		var center := Vector2(start.x, start.y - start.z - 170.0)
-		var star := PackedVector2Array()
-		for i in 11:
-			var radius := 100.0 if i % 2 == 0 else 42.0
-			var a := -PI / 2.0 + TAU * i / 10.0
-			star.append(_px(center + Vector2(cos(a), sin(a)) * radius))
-		draw_polyline(star, LINE_COLOR, 8.0)
+		if rules.free_anywhere:
+			# "어디서든 OK": 당구대 위에 작은 별을 여러 개
+			var rect := table.table_rect()
+			for fx in [0.2, 0.5, 0.8]:
+				for fy in [0.3, 0.7]:
+					_draw_star(rect.position + Vector2(rect.size.x * fx, rect.size.y * fy), 70.0)
+		else:
+			var start := mapping.start_circle()
+			_draw_star(Vector2(start.x, start.y - start.z - 170.0), 100.0)
+
+
+func _draw_star(center: Vector2, outer: float) -> void:
+	var star := PackedVector2Array()
+	for i in 11:
+		var radius := outer if i % 2 == 0 else outer * 0.42
+		var a := -PI / 2.0 + TAU * i / 10.0
+		star.append(_px(center + Vector2(cos(a), sin(a)) * radius))
+	draw_polyline(star, LINE_COLOR, 8.0)
 
 
 ## 흩어지는 동안에는 처음 자리에서 새 자리로 움직이는 중간 자리

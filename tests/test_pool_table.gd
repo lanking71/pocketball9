@@ -108,6 +108,26 @@ func _run() -> void:
 	var small := PoolTable.new(Vector2(2210, 960))
 	check(small.table_rect().is_equal_approx(Rect2(450, 50, 1710, 860)), "작은 매트는 비례해서 줄어요")
 
+	# 난이도별 맞힘 거리 141 / 106 / 81, 흩어지기 간격이 달라져요
+	var expected := [141.0, 106.0, 81.0]
+	var gaps := []
+	for i in 3:
+		var t := PoolTable.new(PoolTable.REF_MAT, PocketSettings.DIFFICULTIES[i]["radius"])
+		check(is_equal_approx(t.hit_distance(), expected[i]), "난이도 %d 맞힘 거리 %.0f" % [i, t.hit_distance()])
+		var sc := t.scatter_positions(5, range(1, 16))
+		var closest := INF
+		for a in sc:
+			for b in sc:
+				if a < b:
+					closest = minf(closest, sc[a].distance_to(sc[b]))
+		check(closest >= t.hit_distance() * 2.0 + PoolTable.SCATTER_EXTRA_GAP, "난이도 %d 흩어지기 간격" % i)
+		gaps.append(t.hit_distance() * 2.0 + PoolTable.SCATTER_EXTRA_GAP)
+		var rk := t.rack_positions()
+		# 공 둘레: 중심에서 (반지름+21-1) 은 맞고 +1 은 안 맞음 (출발 쪽으로 재요)
+		check(t.hit_test(rk[1] + Vector2(-(t.hit_distance() - 1.0), 0), rk) == 1, "난이도 %d 경계 안" % i)
+		check(t.hit_test(rk[1] + Vector2(-(t.hit_distance() + 1.0), 0), rk) == 0, "난이도 %d 경계 밖" % i)
+	check(gaps[0] > gaps[1] and gaps[1] > gaps[2], "난이도가 어려울수록 간격이 작아요")
+
 	# 8번 다시 놓기: 빈 자리 찾기
 	var spot := table.free_spot(rect.get_center(), {1: rect.get_center() + Vector2(50, 0)})
 	check(rect.has_point(spot) and spot.distance_to(rect.get_center() + Vector2(50, 0)) >= table.hit_distance() * 2.0, "free_spot: 다른 공과 안 겹치는 자리")
