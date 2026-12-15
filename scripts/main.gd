@@ -31,6 +31,7 @@ var info_label := Label.new()
 var tracker_label := Label.new()
 var help_label := Label.new()
 var touch_layer := CanvasLayer.new()
+var balls_label := RichTextLabel.new()  ## 남은 공 줄 (게임에 balls_bbcode() 가 있을 때만)
 var restart_button := Button.new()
 var settings_button := Button.new()
 ## 🏠 다른 게임 고르기 버튼 (런처에서 켜졌을 때만 있어요. 아니면 null)
@@ -65,6 +66,7 @@ func _ready() -> void:
 	title_label.text = game.title()
 	info_label.text = "공을 쳐 주세요 (매트 창을 클릭해도 돼요)"
 	_setup_launcher()
+	_update_balls_label()
 	_apply_window_mode.call_deferred()
 
 
@@ -117,6 +119,11 @@ func _build_monitor() -> void:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.clip_text = true  # 안 그러면 글씨 칸이 아래로 늘어나요
 		add_child(label)
+	balls_label.bbcode_enabled = true
+	balls_label.scroll_active = false
+	balls_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	balls_label.add_theme_font_size_override("normal_font_size", 40)
+	add_child(balls_label)
 	title_label.add_theme_font_size_override("font_size", 64)
 	title_label.add_theme_color_override("font_color", Color(1, 0.86, 0.42))
 	info_label.add_theme_font_size_override("font_size", 56)
@@ -192,6 +199,7 @@ func _on_ball_lost(_source: String) -> void:
 func _show_result(result: Dictionary, mm: Vector2) -> void:
 	var hit: bool = result.get("hit", false)
 	info_label.text = result.get("text", "")
+	_update_balls_label()
 	sounds.play("win" if hit else "miss")
 	_stop_line += " → " + ("맞음" if hit else "빗나감")
 	_update_tracker_label()
@@ -218,6 +226,13 @@ func _show_miss_info(mm: Vector2, nearest: String) -> void:
 	_miss_tween.tween_callback(_miss_info.hide)
 
 
+## 남은 공 줄 (들어간 공은 흐리게)
+func _update_balls_label() -> void:
+	balls_label.visible = game.has_method("balls_bbcode")
+	if balls_label.visible:
+		balls_label.text = game.call("balls_bbcode")
+
+
 func _restart() -> void:
 	sounds.play("turn")
 	ball_trail.clear()
@@ -225,6 +240,7 @@ func _restart() -> void:
 	mat_view.clear_stop()
 	game.reset()
 	info_label.text = "새로 시작해요. 공을 쳐 주세요"
+	_update_balls_label()
 
 
 # ---------- 키보드 ----------
@@ -422,6 +438,7 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 		stage = Rect2(40, 600, 1000, 480)
 		_place(title_label, Rect2(40, 40, 1000, 160))
 		_place(info_label, stage)
+		_place(balls_label, Rect2(20, 1120, 1040, 70))
 		_place(tracker_label, Rect2(40, 1480, 1000, 90))
 		_place(help_label, Rect2(40, 1590, 1000, 80))
 		_miss_info.position = Vector2(40, 1680)
@@ -429,6 +446,7 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 		stage = Rect2(360, 280, 1200, 440)
 		_place(title_label, Rect2(40, 30, 1840, 120))
 		_place(info_label, stage)
+		_place(balls_label, Rect2(260, 725, 1400, 52))
 		_place(tracker_label, Rect2(40, 780, 1840, 70))
 		_place(help_label, Rect2(40, 860, 1840, 40))
 		_miss_info.position = Vector2(60, 920)

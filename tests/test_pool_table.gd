@@ -115,7 +115,7 @@ func _run() -> void:
 	quit(1 if failed > 0 else 0)
 
 
-## 장면 전체를 켜서: 공 멈춤 신호 → 모니터 글씨까지
+## 장면 전체를 켜서: 공 멈춤 신호 → 모니터 글씨, 브레이크, 포켓까지
 func _scene_test() -> void:
 	var tmp := ProjectSettings.globalize_path("user://").path_join("_test_game_%d" % Time.get_ticks_msec())
 	SettingsStore.configure(tmp.path_join("settings"), tmp.path_join("user"))
@@ -125,17 +125,87 @@ func _scene_test() -> void:
 	await process_frame
 	await process_frame
 	var map: MatMapping = main.tracker_client.mapping
-	var rack: Dictionary = main.game.balls
-	main.input_source.report_ball_stop(map.mm_to_pixel(rack[3]), "시험")
-	check(main.info_label.text == "3번 공 맞힘 (단색)", "장면: 3번 " + main.info_label.text)
-	main.input_source.report_ball_stop(map.mm_to_pixel(rack[11]), "시험")
-	check(main.info_label.text == "11번 공 맞힘 (줄무늬)", "장면: 11번 " + main.info_label.text)
-	main.input_source.report_ball_stop(map.mm_to_pixel(rack[8]), "시험")
+	var game: PocketballGame = main.game
+	var rack: Dictionary = game.balls.duplicate()
+
+	# 공 자리 파일 모양
+	var path := SettingsStore.location().path_join(PocketballGame.MOCK_FILE)
+	check(FileAccess.file_exists(path), "mock_balls.json 이 저장돼요")
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	check(data["balls"].size() == 15 and data["balls"].has("8") and not data["broken"], "처음엔 공 15개, 안 흩어짐")
+	check(absf(data["balls"]["1"][0] - rack[1].x) < 0.1 and data["table"].size() == 4 and data["hit_distance"] == 141.0, "저장된 값이 맞아요")
+	# mock 의 break 자리 = 1번 공 앞쪽 100mm: 랙 영역 안
+	var area := game.table.rack_area()
+	var break_spot := Vector2(rack[1].x - 100.0, rack[1].y)
+	check(break_spot.distance_to(area["center"]) <= area["radius"], "break 자리는 랙 영역 안")
+	check(game.table.hit_test(break_spot, rack) == 1, "break 자리는 1번 공 맞힘 거리 안")
+
+	# 브레이크 전 클릭 = 브레이크
+	game.forced_seed = 123
+	game.forced_pocket_count = 2
+	main.input_source.report_ball_stop(map.mm_to_pixel(break_spot), "시험")
+	check(main.info_label.text.begins_with("브레이크!") and "2개" in main.info_label.text, "브레이크 글: " + main.info_label.text)
+	check(game.broken and game.balls.size() == 13 and game.pocketed.size() == 2, "브레이크 뒤 13개 남음")
+	check(not game.pocketed.has(8) and game.balls.has(8), "8번은 안 들어가요")
+	var again := game.table.scatter_positions(123, range(1, 16))
+	var same := true
+	for n in game.balls:
+		same = same and game.balls[n].is_equal_approx(again[n])
+	check(same, "흩어진 자리는 씨앗대로")
+	await create_timer(1.3).timeout
+	check(game._scatter_t == 1.0 and game._scatter_from.is_empty(), "흩어지기 연출이 끝나요")
+	data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	check(data["broken"] and data["balls"].size() == 13, "저장 파일이 바뀌어요")
+
+	# 들어간 공은 더 안 맞아요
+	var gone: int = game.pocketed[0]
+	var spot: Vector2 = again[gone]
+	check(game.table.hit_test(spot, game.balls) != gone, "들어간 공 자리는 더 안 맞음")
+	main.input_source.report_ball_stop(map.mm_to_pixel(spot), "시험")
+	check(not main.info_label.text.begins_with(str(gone) + "번 공 맞힘"), "들어간 공 자리 클릭: " + main.info_label.text)
+
+	# 흩어진 뒤 3번(또는 남은 첫 단색)
+	var target := 3
+	for n in [3, 4, 5, 6, 7, 2, 1]:
+		if game.balls.has(n):
+			target = n
+			break
+	var target_pos: Vector2 = game.balls[target]
+	main.input_source.report_ball_stop(map.mm_to_pixel(target_pos), "시험")
+	check(main.info_label.text == "%d번 공 맞힘 (단색)" % target, "장면: 단색 " + main.info_label.text)
+	check(not game.balls.has(target) and game.pocketed.has(target) and game._sinking.has(target), "맞힌 공은 포켓으로")
+	await create_timer(0.9).timeout
+	check(game._sinking.is_empty(), "굴러가기가 끝나면 사라져요")
+	check(main.balls_label.text.contains("#444444"), "모니터 남은 공 줄에 흐린 공")
+	var stripe := 0
+	for n in game.balls:
+		if n > 8:
+			stripe = n
+			break
+	main.input_source.report_ball_stop(map.mm_to_pixel(game.balls[stripe]), "시험")
+	check(main.info_label.text == "%d번 공 맞힘 (줄무늬)" % stripe, "장면: 줄무늬 " + main.info_label.text)
+	main.input_source.report_ball_stop(map.mm_to_pixel(game.balls[8]), "시험")
 	check(main.info_label.text == "8번 공!", "장면: 8번 " + main.info_label.text)
 	main.input_source.report_ball_stop(map.mm_to_pixel(Vector2(2000, 900)), "시험")
-	check(main.info_label.text.begins_with("미스"), "장면: 미스 " + main.info_label.text)
+	check(main.info_label.text.begins_with("미스") or main.info_label.text.contains("맞힘"), "장면: 빈 곳 " + main.info_label.text)
 	main.input_source.report_ball_stop(map.mm_to_pixel(Vector2(300, 900)), "시험")
-	check(main.info_label.text.begins_with("당구대 밖"), "장면: 당구대 밖 " + main.info_label.text)
+	check(main.info_label.text == "파울 (당구대 밖)", "장면: 당구대 밖 " + main.info_label.text)
+	main.input_source.report_ball_lost("시험")
+	check(main.info_label.text.begins_with("파울"), "장면: LOST " + main.info_label.text)
+
+	# 홀컵 자리에 멈추면 파울 (HOLE_IN 은 그 자리에 멈춤으로 넘어와요)
+	map.holes = [{"id": 1, "x_mm": 4257.0, "y_mm": 996.0}]
+	main.input_source.report_ball_stop(map.mm_to_pixel(Vector2(4257, 996)), "시험")
+	check(main.info_label.text == "파울 (홀컵)", "장면: 홀컵 " + main.info_label.text)
+	map.holes = []
+
+	# R = 처음부터
+	main._restart()
+	check(game.balls.size() == 15 and not game.broken and game.pocketed.is_empty(), "R: 세모 랙으로 처음부터")
+	check(game.balls[1].is_equal_approx(rack[1]), "R: 랙 자리가 같아요")
+	# 브레이크 전에 빈 곳(랙 영역 밖)은 미스
+	main.input_source.report_ball_stop(map.mm_to_pixel(Vector2(1500, 900)), "시험")
+	check(main.info_label.text.begins_with("미스") and not game.broken, "랙 영역 밖 빈 곳은 미스: " + main.info_label.text)
 	main.queue_free()
 	await process_frame
 	await process_frame

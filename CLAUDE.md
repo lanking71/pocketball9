@@ -1,4 +1,4 @@
-# CLAUDE.md — 퍼팅 게임 템플릿 작업 안내
+# CLAUDE.md — 포켓볼 퍼팅 작업 안내
 
 Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
 
@@ -9,21 +9,19 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
 - 코드 주석도 쉬운 한국어로 써요.
 - 사용자가 직접 할 일(Godot 버튼, GitHub Desktop)은 **1, 2, 3 순서**로 알려 줘요.
 
-## 2. 새 게임 시작 방법
+## 2. 이 게임: 포켓볼 퍼팅 (`docs/PLAN.md` 가 기획서예요. 먼저 읽어요)
 
-1. 이 템플릿으로 새 저장소를 만들고 내 PC 에 받아요. (`README.md` 참고)
-2. `tools/install_hooks.bat` 를 한 번 더블클릭해요. (커밋 전에 테스트가 돌아요)
-3. **`launcher/game.json` 부터 채워요.** `id`(영어 소문자·숫자·_), `name`, `exe`, `category`, `players` 는 꼭, `version`·`added`·`cover`·`preview` 도 채워요.
-   ⚠ **`id` 는 한 번 정하면 절대 안 바꿔요** (런처의 인기 순위·최근 기록이 이 이름으로 세어져요).
-   그다음 `python tools/make_cover.py` 로 기본 카드 그림을 만들어요. (게임 이름이 큰 글씨로 들어가요)
-   게임 이름 바꾸기: `project.godot` 의 `config/name`, `export_presets.cfg` 의 `export_path`·`product_name`·`file_description`.
-4. 규칙 만들기: `scripts/game/example_game.gd` 를 복사해 `scripts/game/내게임.gd` 를 만들고 `class_name` 을 바꿔요.
-   `MatGame` 의 `title / reset / relayout / ball_stopped / ball_lost` 를 채워요.
-5. `scripts/main.gd` 의 `const GAME := preload(...)` 한 줄을 새 파일로 바꿔요.
-6. `tests/test_example_game.gd` 를 복사해 새 게임의 테스트를 만들어요.
-7. 처음 메뉴와 우승 화면에 `LauncherLink` 를 붙여요. (아래 "런처에 붙이기")
-8. 가짜 볼트래커의 칸 배치(`tools/mock_golf_tracker.py` 의 `cell_center_mm`)를 새 배치에 맞춰요.
-9. 게임 규칙(점수, 인원, 기회 수)은 **만들기 전에 사용자에게 물어봐요.**
+- 매트에 당구대와 공 15개(그림)를 그리고, 볼트래커의 **멈춘 자리**가 어느 공 위인지로 판정해요. 공이 굴러가는 걸 계산하지 않아요.
+- **사용자 규칙** (PLAN 6번 맨 위, 블로그보다 우선): ① 1~7 색깔공 / 8 까만 공 / 9~15 띠공 ② 1~4명 각자 ③ 처음 넣은 공 종류가 내 종류, 이후 내 종류를 넣을 때만 계속 침
+  ④ 같은 종류 여럿이면 7개를 나눠 넣음 ⑤ **8번을 넣는 사람이 홀 승자**, 8번은 내 종류 7개가 (누가 넣었든) 다 들어간 사람만 ⑥ 한 게임 9홀 고정.
+- **단계 하나씩만** 해요 (PLAN 11번 표). 지금 **단계 2 끝**: `PoolTable`(계산), `PocketballGame`(그리기·브레이크·포켓 연출·판정), 모니터 남은 공 줄.
+  차례·종류·승패(`EightBallRules`)는 단계 3.
+- ⚠ **매트 글자 없음 규칙의 예외: 당구공 번호 숫자**(공 가운데 큰 흰 숫자)는 매트에 그려요. 다트판 숫자와 같은 예외예요. 그 밖의 글자는 모니터에만.
+- 그리는 곳과 판정하는 곳은 같은 `PoolTable` 을 써요. 규칙 계산은 그림 없는 순수 클래스에 두고 테스트해요.
+- HOLE_IN 은 `main.gd` 까지 "홀컵 자리에 멈춤" 으로만 넘어와요. 그래서 `PocketballGame` 이 멈춘 자리가 `mapping.holes` 의 홀컵 안인지 봐서 "파울 (홀컵)" 으로 처리해요.
+- 게임이 공 자리를 `mock_balls.json` (SettingsStore 폴더)에 저장하고, 가짜 볼트래커(`b1`~`b15`, `break`, `miss`, `out`, `lost`, `hole`)가 읽어요. 판정에는 안 써요.
+- 캐릭터(바다 친구 8마리)는 단계 5, 소리·멘트는 단계 7, 런처 파일·내보내기는 단계 8.
+- `scripts/main.gd` 의 `GAME` 한 줄이 이 게임이에요. 게임에 `balls_bbcode()` 가 있으면 모니터에 남은 공 줄을 보여 줘요.
 
 ## 3. 폴더 지도
 
@@ -31,7 +29,7 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
 | --- | --- |
 | `scripts/main.gd` | 껍데기: 창, 볼트래커, 매트 맞추기, 설정, 소리를 이어 줘요 |
 | `scripts/core/` | 어느 게임이든 그대로 쓰는 부품. **게임 때문에 고치지 않아요** |
-| `scripts/game/` | 게임 규칙. **새 게임은 여기만 바꿔요** |
+| `scripts/game/` | 게임 규칙: `pool_table.gd`(계산), `pocketball_game.gd`(그리기·판정) |
 | `scripts/core/launcher_link.gd`, `launcher_idle.gd` | 런처 연결 도구: 🏠 버튼, 끄기 순서, 3분 자동 종료 (`--from-launcher` 쪽지가 있을 때만) |
 | `launcher/` | 런처용 파일: `game.json`(게임 정보), `cover.png`(600×800), `preview.png`(1920×1080), `voice_start.mp3` |
 | `assets/` | 출발 원 그림, 공통 효과음. 음성은 `assets/voices/` (만들면 생겨요) |
@@ -44,7 +42,7 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
 
 | 창 | 어디에 | 보여 주는 것 |
 | --- | --- | --- |
-| MatWindow | 프로젝터 → 매트 | 게임 그림만 (검은 바탕, **글자 없음**) |
+| MatWindow | 프로젝터 → 매트 | 게임 그림만 (검은 바탕, **글자 없음** — 단, 당구공 번호 숫자는 예외) |
 | 메인 창 | 모니터 2 (**기본 세로**) | 제목, 안내, 결과 |
 | ControlWindow | 터치 모니터 (있으면) | 큰 버튼, 설정, 연결 상태 (**키보드가 없어요**) |
 
@@ -86,14 +84,14 @@ LauncherLink.add_home_button(win_layer, Rect2(60, 1300, 960, 120))   # 🏠  다
 ```
 
 - 매트 창·터치 창을 만지는 것도 "만졌다" 예요. 다른 창의 입력은 `LauncherIdle.touch()` 로 알려 줘요 (`main.gd` 의 `_on_window_input` 참고).
-- 예시 게임은 처음 메뉴가 없어서 `main.gd` 터치 버튼 층에 🏠 버튼을 한 번 붙이고, 3분 감시는 "항상 true" 자리표시예요. 새 게임에서는 "처음 메뉴가 보일 때만 true" 로 바꿔요.
+- 지금은 처음 메뉴가 없어서 `main.gd` 터치 버튼 층에 🏠 버튼을 붙이고, 3분 감시는 "항상 true" 자리표시예요. 단계 5에서 처음 메뉴(캐릭터 고르기)를 만들 때 "처음 메뉴가 보일 때만 true" 로 바꿔요.
 - `LauncherLink.quit_action`(진짜 끄는 일)은 **시험에서만** 바꿔 끼워요.
 - 내보내기(`/export`)는 `D:\<id>_release` 에 exe 와 `launcher/` 의 파일을 같이 넣고 `check_game_json.py --strict` 로 검사해요. `settings\` 는 건드리지 않아요.
 
 ## 5. 시험
 
 - 전체 테스트: `python tools/run_tests.py` (커밋 전에 자동으로도 돌아요)
-- 볼트래커 없이: `python tools/mock_golf_tracker.py` → `1 3`, `mm 2000 900`, `gap 1 2`, `other 1 2`, `lost`, `q`
+- 볼트래커 없이: 게임을 켜고 `python tools/mock_golf_tracker.py` → `break`, `b3`, `miss`, `out`, `lost`, `hole`, `2000 900`, `q`
   (진짜 볼트래커와 같은 포트라 **둘을 같이 켜지 않아요**)
 - 마우스: 매트 창 왼쪽 클릭 = 공이 멈춤
 

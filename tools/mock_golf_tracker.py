@@ -5,15 +5,15 @@
 **둘을 동시에 켜지 마세요.** 파이썬 기본 기능만 써서 설치할 것이 없어요.
 
 실행:  python tools/mock_golf_tracker.py
-입력 예:
-  1 3          → 1줄 3칸에서 공이 멈춤 (줄 1~3, 칸 1~4)
-  mm 2000 900  → 매트 (2000mm, 900mm) 에서 멈춤
-  hole         → 홀컵에 들어감 (HOLE_IN)
+입력 예 (포켓볼 퍼팅):
+  b1 ~ b15     → 그 공 위에 멈춤 (게임이 저장한 mock_balls.json 에서 공 자리를 읽어요)
+  break        → 랙 영역(1번 공 앞쪽)에 멈춤 → 공이 흩어져요
+  miss         → 당구대 안 빈 곳에 멈춤
+  out          → 당구대 밖(매트 안)에 멈춤
   lost         → 매트 밖으로 나감 (LOST)
+  hole         → 홀컵에 들어감 (HOLE_IN)
+  2000 900     → 매트 (2000mm, 900mm) 에서 멈춤 (mm 2000 900 도 돼요)
   cancel       → 자리만 고침 (TRACK CANCEL, 결과 없음)
-  other 2 2    → 2줄 2칸으로 굴러갔는데, 끝에 매트의 다른 공이 잡힘 (궤적 끝과 stop 이 다른 공 자리)
-  gap 2 2      → 2줄 2칸으로 가는데 끝에서 카메라가 0.5초 놓쳤다가, 멈춘 공을 다시 찾음
-  side 2 2     → 같은데, 다른 공이 멈춘 자리 바로 옆 15cm 에 있음
   q            → 끝내기
 
 ※ 위치는 모두 매트 mm 라서, Godot 에서 매트 좌표 맞추기(C 키)를 해도 그대로 맞아요.
@@ -31,21 +31,66 @@ MAT_W_MM, MAT_H_MM = 4420, 1920
 START_ZONE = {"x_mm": 375.2, "y_mm": 956.4, "radius_mm": 150.0}
 HOLES = [{"id": 1, "x_mm": 4257.0, "y_mm": 996.0}]
 
-# 예시 게임의 칸 배치 (scripts/game/example_game.gd 와 같은 계산, 매트 mm).
-# 새 게임에서는 여기를 게임의 배치에 맞게 고치거나, mm 입력을 쓰세요.
-ROWS, COLUMNS = 3, 4
-GAP_MM = 40
-MARGIN_MM = 100
+# 포켓볼 퍼팅의 공 자리는 게임이 mock_balls.json 으로 저장해요. 여기서는 그 파일을 읽어서 써요.
+# (게임을 에디터로 켜면 %APPDATA%/Godot/app_userdata/<게임 이름>/, exe 로 켜면 exe 옆 settings/ 에 생겨요)
+import glob
+import os
+
+MOCK_FILE = "mock_balls.json"
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 
-def cell_center_mm(row: int, column: int) -> tuple[float, float]:
-    """줄(1부터)·칸(1부터) → 그 칸 가운데 (mm)"""
-    half = MAT_W_MM / 2
-    left = (half if START_ZONE["x_mm"] < half else 0) + MARGIN_MM
-    width = (half - 2 * MARGIN_MM - (COLUMNS - 1) * GAP_MM) / COLUMNS
-    height = (MAT_H_MM - 2 * MARGIN_MM - (ROWS - 1) * GAP_MM) / ROWS
-    return (left + (column - 1) * (width + GAP_MM) + width / 2,
-            MARGIN_MM + (row - 1) * (height + GAP_MM) + height / 2)
+def find_balls_file():
+    """가장 최근에 저장된 mock_balls.json 을 찾아요 (없으면 None)."""
+    candidates = [os.path.join(ROOT, "settings", MOCK_FILE)]
+    appdata = os.environ.get("APPDATA", "")
+    if appdata:
+        candidates += glob.glob(os.path.join(appdata, "Godot", "app_userdata", "*", MOCK_FILE))
+    found = [c for c in candidates if os.path.isfile(c)]
+    return max(found, key=os.path.getmtime) if found else None
+
+
+def load_balls():
+    """공 자리 파일을 읽어요. 없거나 깨졌으면 None."""
+    path = find_balls_file()
+    if not path:
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def spot_for(command: str, data: dict):
+    """명령 -> (멈출 자리 mm, 메모). 안 되면 (None, 이유 글)."""
+    table = data["table"]
+    tx, ty, tw, th = table
+    balls = {int(k): v for k, v in data["balls"].items()}
+    if command.startswith("b") and command[1:].isdigit():
+        n = int(command[1:])
+        if n not in balls:
+            return None, f"{n}번 공은 없는 공이에요 (이미 들어갔어요)"
+        return tuple(balls[n]), ""
+    if command == "break":
+        if data["broken"]:
+            return None, "이미 흩어졌어요 (게임에서 R 키로 처음부터)"
+        if 1 in balls:
+            return (balls[1][0] - 100.0, balls[1][1]), ""  # 1번 공 바로 앞쪽
+        return tuple(data["rack"]["center"]), ""
+    if command == "miss":
+        reach = data["hit_distance"] + 60.0
+        y_mid = ty + th / 2
+        for dx in range(400, int(tw), 100):
+            for dy in (0, 200, -200, 400, -400, 600, -600):
+                p = (tx + dx, y_mid + dy)
+                if ty + 150 < p[1] < ty + th - 150 and all(
+                        (p[0] - b[0]) ** 2 + (p[1] - b[1]) ** 2 > reach ** 2 for b in balls.values()):
+                    return p, ""
+        return None, "빈 곳을 못 찾았어요"
+    if command == "out":
+        return (max(50.0, tx - 200.0), ty + th / 2), ""  # 매트 안, 당구대 왼쪽 밖
+    return None, ""
 
 
 clients: list[socket.socket] = []
@@ -184,6 +229,25 @@ def putt(stop_mm, reason: str = "STOP", hole=None, other=None, gap=False) -> Non
                "fields": ["x", "y", "t"], "points": [[sx, sy, 0.0]] + path})
 
 
+def is_number(text: str) -> bool:
+    try:
+        float(text)
+        return True
+    except ValueError:
+        return False
+
+
+HELP = """  b1 ~ b15 : 그 공 위에 멈춤 (이미 들어간 공은 "없는 공")
+  break    : 랙 영역(1번 공 앞쪽)에 멈춤 → 공이 흩어져요
+  miss     : 당구대 안 빈 곳에 멈춤
+  out      : 당구대 밖(매트 안)에 멈춤
+  lost     : 매트 밖으로 나감 (LOST)
+  hole     : 홀컵에 빠짐 (HOLE_IN)
+  x y      : mm 좌표 그대로 (예: 2000 900)
+  cancel   : 퍼팅 취소
+  q        : 끝"""
+
+
 def main() -> None:
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -191,15 +255,19 @@ def main() -> None:
     server.listen()
     threading.Thread(target=accept_loop, args=(server,), daemon=True).start()
     print(f"가짜 golf_traker 엔진: {HOST}:{PORT} 에서 기다려요. Godot 게임을 켜세요. (q = 끝)")
+    print(HELP)
     while True:
         try:
-            line = input("줄 칸 / mm x y / hole / lost / cancel > ").strip()
+            line = input("명령 (도움말 = h) > ").strip()
         except (EOFError, KeyboardInterrupt):
             break
         parts = line.split()
         try:
             if line in ("q", "quit", "exit"):
                 break
+            elif line in ("h", "help", "?"):
+                print(HELP)
+                continue
             elif line == "hole":
                 h = HOLES[0]
                 putt((h["x_mm"], h["y_mm"]), "HOLE_IN", h["id"])
@@ -207,28 +275,27 @@ def main() -> None:
                 putt(None, "LOST")
             elif line == "cancel":
                 putt(None, "CANCEL")
-            elif len(parts) == 3 and parts[0] == "gap":
-                putt(cell_center_mm(int(parts[1]), int(parts[2])), gap=True)
-            elif len(parts) == 3 and parts[0] == "other":
-                putt(cell_center_mm(int(parts[1]), int(parts[2])), other=OTHER_BALL_MM)
-            elif len(parts) == 3 and parts[0] == "side":
-                x, y = cell_center_mm(int(parts[1]), int(parts[2]))
-                putt((x, y), other=(x, y + 150))
             elif len(parts) == 3 and parts[0] == "mm":
                 putt((float(parts[1]), float(parts[2])))
-            elif len(parts) == 2:
-                row, column = int(parts[0]), int(parts[1])
-                if not (1 <= row <= ROWS and 1 <= column <= COLUMNS):
-                    print(f"  줄은 1~{ROWS}, 칸은 1~{COLUMNS} 사이로 써 주세요")
+            elif len(parts) == 2 and all(is_number(x) for x in parts):
+                putt((float(parts[0]), float(parts[1])))
+            elif line.split()[0] in ("break", "miss", "out") or (line[0] == "b" and line[1:].isdigit()):
+                data = load_balls()
+                if data is None:
+                    print("  공 자리 파일(mock_balls.json)이 없어요. 게임(Godot ▶)을 먼저 켜 주세요")
                     continue
-                putt(cell_center_mm(row, column))
+                spot, note = spot_for(line.split()[0], data)
+                if spot is None:
+                    print("  " + note)
+                    continue
+                putt(spot)
             elif line:
-                print("  예: 1 3   또는   mm 2000 900   또는   hole / lost / cancel")
+                print("  모르는 명령이에요. h 를 눌러 보세요")
                 continue
             else:
                 continue
             print("  보냈어요")
-        except ValueError:
+        except (ValueError, IndexError):
             print("  숫자로 써 주세요")
     server.close()
 
