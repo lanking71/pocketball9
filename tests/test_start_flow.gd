@@ -30,6 +30,15 @@ func _run() -> void:
 	check(lines.has("[SFX] welcome"), "처음 메뉴가 뜨면 환영 소리")
 	check(audio.queue.any(func(q): return q["when"] == "welcome") or audio.spoken.has("welcome") or lines.any(func(l): return l.begins_with("[VOICE] welcome")), "환영 멘트가 줄에 있거나 말했어요")
 	check(audio.is_bgm_playing() and audio.bgm_mode == "menu", "처음 메뉴 배경 음악")
+	# 난이도 버튼 3개 (F2 와 같은 값)
+	check(main.setup.difficulty_buttons.size() == 3, "난이도 버튼 3개")
+	main.setup.pick_difficulty(2)
+	check(main.game.settings.difficulty == 2, "난이도 버튼이 게임 설정(F2 와 같은 값)을 바꿔요")
+	main.game.set_setting("difficulty", 0)
+	main._sync_game_settings_ui()
+	check(main.setup.difficulty == 0, "F2 에서 바꾸면 처음 메뉴 버튼도 따라가요")
+	for b in main.setup.difficulty_buttons + [main.setup.start_button, main.setup.last_button]:
+		check(b.size.y >= 100, "큰 버튼 (높이 100 이상)")
 	# 친구 고르기: 퐁 + 통통 + 인사
 	main.setup.set_count(2)
 	var before := audio.played_sfx.size()

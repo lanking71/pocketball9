@@ -206,6 +206,9 @@ func _build_monitor() -> void:
 	button_sounds.sounds = pocket_audio
 	add_child(button_sounds)
 	setup.start_requested.connect(_on_setup_start)
+	setup.difficulty_picked.connect(func(i: int):
+		game.call("set_setting", "difficulty", i)  # F2 "난이도" 와 같은 값에 저장돼요
+		_sync_game_settings_ui())
 	setup.start_button.set_meta("sfx", "")
 	quit_button.text = "✕ 그만두기"
 	quit_button.focus_mode = Control.FOCUS_NONE
@@ -381,6 +384,7 @@ func _sync_game_settings_ui() -> void:
 	for key in _f2_rows:
 		(_f2_rows[key] as OptionButton).select(settings.value_of(key))
 	game_settings_panel.refresh(settings)
+	setup.set_difficulty(settings.difficulty)
 	settings_label.text = game.call("settings_text")
 	settings_label.visible = true
 
@@ -400,6 +404,7 @@ func _open_setup() -> void:
 	game_settings_panel.visible = false
 	game.reset()
 	setup.open()
+	setup.set_difficulty(game.settings.difficulty)
 	input_source.blocked = true  # 고르는 동안에는 공이 멈춰도 게임에 안 들어가요
 	info_label.text = "인원과 바다 친구를 골라 주세요"
 	_update_balls_label()

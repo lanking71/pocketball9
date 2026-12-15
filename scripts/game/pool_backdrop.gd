@@ -8,6 +8,8 @@ const NEON_TEXT := "8 BALL"
 
 ## 무대 상자를 그릴지 (이 게임은 상자를 안 그려요. 처음 메뉴가 예전처럼 끌 수 있게 이름만 남겨 둬요)
 var show_stage := false
+## 아래쪽 나무 허리벽 + 금색 띠를 그릴지 (처음 메뉴에서는 버튼이 가려지니 끄요)
+var show_wall := true
 
 
 func _draw_pattern() -> void:
@@ -21,16 +23,19 @@ func _draw_pattern() -> void:
 		draw_circle(center, 620.0 - i * 52.0, Color(theme.glow, 0.035))
 	# 아래쪽 나무 허리벽 + 금색 띠
 	var wall_y := h * (0.6 if not wide else 0.7)
+	if not show_wall:
+		wall_y = h + 10.0
 	draw_rect(Rect2(0, wall_y, w, h - wall_y), Color(0.1, 0.055, 0.03))
 	var x := 0.0
 	var plank := 0
-	while x < w:
+	while x < w and show_wall:
 		draw_rect(Rect2(x, wall_y, 108, h - wall_y), Color(0.3, 0.16, 0.07, 0.18 if plank % 2 == 0 else 0.07))
 		draw_line(Vector2(x, wall_y), Vector2(x, h), Color(0, 0, 0, 0.5), 3.0)
 		x += 108.0
 		plank += 1
-	draw_rect(Rect2(0, wall_y - 3, w, 8), Color(theme.accent, 0.85))
-	draw_rect(Rect2(0, wall_y + 5, w, 18), Color(0, 0, 0, 0.35))
+	if show_wall:
+		draw_rect(Rect2(0, wall_y - 3, w, 8), Color(theme.accent, 0.85))
+		draw_rect(Rect2(0, wall_y + 5, w, 18), Color(0, 0, 0, 0.35))
 	_draw_lamps(w, h, wide)
 	_draw_neon(w, h, wide)
 

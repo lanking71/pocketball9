@@ -6,10 +6,11 @@ extends CanvasLayer
 
 signal start_requested(count: int, friends: Array)
 signal friend_picked(id: String)  ## 친구를 새로 골랐어요 (인사 멘트는 단계 7)
+signal difficulty_picked(index: int)  ## 난이도 버튼을 눌렀어요 (main 이 게임 설정에 저장해요)
 
 const SECTION := "pocketball"
-const PANEL := Vector2(1000, 1040)
-const WIDE_PANEL := Vector2(1840, 860)
+const PANEL := Vector2(1000, 1200)
+const WIDE_PANEL := Vector2(1840, 800)
 const PICKED := Color(1.0, 0.85, 0.3)
 
 var count := 2
@@ -17,11 +18,14 @@ var picked: Array[String] = []  ## 고른 친구 (1번 선수부터)
 var panel := Control.new()
 var count_buttons: Array[Button] = []
 var friend_buttons: Array[Button] = []
+var difficulty := 0  ## 지금 고른 난이도 (PocketSettings 와 같은 값)
+var difficulty_buttons: Array[Button] = []
 var last_button: Button
 var start_button: Button
 var record_label: Label
 var _title: Label
 var _count_question: Label
+var _difficulty_question: Label
 var _hint: Label
 var _dim := PoolBackdrop.new()  ## 처음 메뉴 배경도 진행 화면과 같은 당구장 느낌
 var home_button: Button  ## "🏠 다른 게임 고르기" (런처에서 켜졌을 때만. 아니면 null)
@@ -35,6 +39,7 @@ func _init() -> void:
 	layer = 8  # 설정 버튼(9)과 설정 메뉴(10)는 이 위에 보여요
 	visible = false
 	_dim.show_stage = false
+	_dim.show_wall = false  # 아래 금색 줄·나무 벽이 버튼을 가리지 않게
 	add_child(_dim)
 	panel.size = PANEL
 	add_child(panel)
@@ -42,6 +47,12 @@ func _init() -> void:
 	_count_question = _label("몇 명이 할까요?", 36, Color.WHITE)
 	for i in 4:
 		count_buttons.append(_button("%d명" % (i + 1), set_count.bind(i + 1)))
+	_difficulty_question = _label("공 크기(난이도)", 36, Color.WHITE)
+	for i in PocketSettings.DIFFICULTIES.size():
+		var d: Dictionary = PocketSettings.DIFFICULTIES[i]
+		var level := _button("%s\n공 %dmm" % [d["name"], d["diameter"]], pick_difficulty.bind(i))
+		level.add_theme_font_size_override("font_size", 42)
+		difficulty_buttons.append(level)
 	_hint = _label("", 32, Color(0.75, 0.9, 1.0))
 	for id in SeaFriends.IDS:
 		var button := _button("", toggle.bind(id))
@@ -129,6 +140,19 @@ func use_last() -> void:
 		_refresh()
 
 
+## 난이도 버튼: 눌러서 고르면 게임 설정(F2 와 같은 값)에 저장돼요
+func pick_difficulty(index: int) -> void:
+	difficulty = index
+	_refresh()
+	difficulty_picked.emit(index)
+
+
+## 게임 설정(F2 등)에서 난이도가 바뀌었을 때 버튼 색만 맞춰요
+func set_difficulty(index: int) -> void:
+	difficulty = index
+	_refresh()
+
+
 func set_count(value: int) -> void:
 	count = value
 	if picked.size() > count:
@@ -149,6 +173,8 @@ func _refresh() -> void:
 		count_buttons[i].modulate = PICKED if count == i + 1 else Color.WHITE
 	for button in friend_buttons:
 		button.queue_redraw()
+	for i in difficulty_buttons.size():
+		difficulty_buttons[i].modulate = PICKED if difficulty == i else Color.WHITE
 	last_button.visible = saved_friends().size() == count
 	start_button.disabled = picked.size() != count
 	_hint.text = "치는 순서대로 바다 친구를 골라 주세요 (%d / %d)" % [picked.size(), count]
@@ -189,26 +215,36 @@ func fit(screen: Vector2) -> void:
 	var wide := screen.x > screen.y
 	_arrange(wide)
 	var size := WIDE_PANEL if wide else PANEL
-	var factor := minf(screen.x / size.x, (screen.y - 340.0) / size.y)  # 위(🏠)와 아래(설정 버튼) 자리를 남겨요
+	var factor := minf(screen.x / size.x, (screen.y - 260.0) / size.y)  # 위(🏠)와 아래(설정 버튼) 자리를 남겨요
 	panel.scale = Vector2(factor, factor)
-	panel.position = Vector2((screen.x - size.x * factor) / 2.0, 110.0 if wide else (screen.y - size.y * factor) / 2.0)
+	panel.position = Vector2((screen.x - size.x * factor) / 2.0, 110.0 if wide else maxf(120.0, (screen.y - size.y * factor) / 2.0 - 60.0))
 
 
 func _arrange(wide: bool) -> void:
 	panel.size = WIDE_PANEL if wide else PANEL
-	var column := 880.0 if wide else 1000.0  # 인원을 놓는 칸의 너비
+	var column := 880.0 if wide else 1000.0  # 인원·난이도를 놓는 칸의 너비
 	_place(_title, Rect2(0, 0, panel.size.x, 110))
 	_place(_count_question, Rect2(0, 110, column, 50))
 	for i in 4:
 		_place(count_buttons[i], Rect2(10 + i * column / 4.0, 165, column / 4.0 - 20, 100))
-	_place(_hint, Rect2(920, 110, 920, 50) if wide else Rect2(0, 285, 1000, 50))
+	# 인원 줄 아래: 난이도 버튼 3개 (크게)
+	_place(_difficulty_question, Rect2(0, 285, column, 50))
+	var level_w := (column - 20.0) / 3.0
+	for i in difficulty_buttons.size():
+		_place(difficulty_buttons[i], Rect2(10 + i * level_w, 340, level_w - 12.0, 130))
+	if wide:
+		_place(_hint, Rect2(920, 110, 920, 50))
+		_place(record_label, Rect2(0, 500, column, 50))
+	else:
+		_place(_hint, Rect2(0, 495, 1000, 50))
+		_place(record_label, Rect2(0, 1010, 1000, 50))
 	for i in friend_buttons.size():
 		var at := Vector2(i % 4, floorf(i / 4.0))
 		_place(friend_buttons[i], Rect2(Vector2(920, 165) + at * Vector2(232, 235), Vector2(222, 225)) if wide
-			else Rect2(Vector2(15, 340) + at * Vector2(245, 225), Vector2(235, 215)))
-	_place(record_label, Rect2(0, 300, column, 50) if wide else Rect2(0, 800, 1000, 50))
-	_place(last_button, Rect2(10, 700, 600, 130) if wide else Rect2(10, 880, 470, 125))
-	_place(start_button, Rect2(630, 700, 1200, 130) if wide else Rect2(500, 880, 490, 125))
+			else Rect2(Vector2(15, 550) + at * Vector2(245, 225), Vector2(235, 215)))
+	# 지난번 그대로 / 게임 시작: 맨 아래에 크게 (가로는 친구 줄 아래, 세로는 친구 줄 아래)
+	_place(last_button, Rect2(920, 650, 380, 130) if wide else Rect2(10, 1060, 470, 130))
+	_place(start_button, Rect2(1320, 650, 520, 130) if wide else Rect2(500, 1060, 490, 130))
 
 
 func _place(control: Control, rect: Rect2) -> void:

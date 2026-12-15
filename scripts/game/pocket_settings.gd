@@ -6,9 +6,9 @@ extends RefCounted
 const SECTION := "pocketball"
 ## 난이도: 이름, 당구공 그림 지름 (mm), 반지름 (mm)
 const DIFFICULTIES := [
-	{"name": "아마추어", "diameter": 240, "radius": PoolTable.RADIUS_AMATEUR},
-	{"name": "프로", "diameter": 170, "radius": PoolTable.RADIUS_PRO},
-	{"name": "투어프로", "diameter": 120, "radius": PoolTable.RADIUS_TOUR}]
+	{"name": "아마추어", "diameter": 360, "radius": PoolTable.RADIUS_AMATEUR},
+	{"name": "프로", "diameter": 255, "radius": PoolTable.RADIUS_PRO},
+	{"name": "투어프로", "diameter": 180, "radius": PoolTable.RADIUS_TOUR}]
 ## 한 차례 최대 연속 (0 = 제한 없음)
 const STREAKS := [0, 3, 5, 7]
 const FREE_MODES := ["첫 실수 봐주기", "공 아무 데나 놓기"]
