@@ -60,6 +60,7 @@ func _run() -> void:
 	var game: PocketballGame = main.game
 	var map: MatMapping = main.tracker_client.mapping
 	game.scorecard_seconds = 0.2
+	main._on_setup_start(2, ["penguin", "seal"])
 	check(main.settings_label.text == "아마추어 · 초보 모드 끔 · 연속 제한 없음", "모니터 위 글자: " + main.settings_label.text)
 	check(main.game_settings_panel.get_child(0) != null and main.game_settings_button.visible, "터치 설정 버튼")
 	check(main._f2_rows.size() == 4, "F2 설정 화면에 게임 설정 4칸")

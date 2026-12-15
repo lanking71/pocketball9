@@ -42,6 +42,14 @@ func _run() -> void:
 	map = main.tracker_client.mapping
 	game = main.game
 	game.scorecard_seconds = 0.2
+	# 처음엔 처음 메뉴가 떠 있고, 고르는 동안에는 공이 멈춰도 게임에 안 들어가요
+	check(main.setup.visible and main.input_source.blocked, "처음 메뉴가 먼저 떠요")
+	check(stop_at(Vector2(2000, 900)).contains("골라 주세요") and not game.broken, "메뉴 중에는 공이 안 들어가요")
+	main.setup.set_count(2)
+	main.setup.toggle("penguin")
+	main.setup.toggle("seal")
+	main.setup.start()
+	check(not main.setup.visible and not main.input_source.blocked and game.friends == ["penguin", "seal"], "친구 고르고 시작")
 	var rack: Dictionary = game.balls.duplicate()
 
 	# 공 자리 파일 모양
@@ -52,13 +60,13 @@ func _run() -> void:
 	var area := game.table.rack_area()
 	var break_spot := Vector2(rack[1].x - 100.0, rack[1].y)
 	check(break_spot.distance_to(area["center"]) <= area["radius"] and game.table.hit_test(break_spot, rack) == 1, "break 자리는 랙 영역 안, 1번 공 앞")
-	check(game.player_count == 2 and game.rules.current == 0 and main.status_label.text.contains("P1"), "처음 2명, P1 차례")
+	check(game.player_count == 2 and game.rules.current == 0 and main.status_label.text.contains("펭귄") and main.status_label.text.contains("물개"), "처음 2명, 펭귄 차례")
 
 	# 브레이크: 2번(단색)·11번(띠) 들어감 → P1 SOLID
 	game.forced_seed = 123
 	game.forced_break = [2, 11]
 	var text := stop_at(break_spot)
-	check(text.begins_with("브레이크!") and text.contains("2개") and text.contains("P1 색깔공!"), "브레이크 글: " + text)
+	check(text.begins_with("브레이크!") and text.contains("2개") and text.contains("펭귄 색깔공!"), "브레이크 글: " + text)
 	check(game.rules.groups[0] == "SOLID" and game.rules.current == 0 and game.broken, "P1 SOLID, 계속")
 	check(game.balls.size() == 13 and not game.balls.has(2) and game.balls.has(8), "13개 남고 8번 안 들어감")
 	await create_timer(1.3).timeout
@@ -75,14 +83,14 @@ func _run() -> void:
 	check(game._sinking.is_empty() and game.pocketed.has(3), "굴러가기가 끝나요")
 	# 다른 종류 → 파울, 공 그대로, P2 프리볼
 	text = hit(9)
-	check(text.contains("파울 (다른 종류 공)") and text.contains("P2 프리볼") and game.balls.has(9), "다른 종류 파울: " + text)
+	check(text.contains("파울 (다른 종류 공)") and text.contains("물개 프리볼") and game.balls.has(9), "다른 종류 파울: " + text)
 	check(game.rules.current == 1 and game.rules.free_ball and main.status_label.text.contains("프리볼"), "P2 프리볼 표시")
 	# 프리볼 첫 미스는 한 번 더
 	var empty := _empty_spot()
 	text = stop_at(empty)
 	check(text.contains("미스") and text.contains("프리볼! 한 번 더") and game.rules.current == 1, "프리볼 첫 미스: " + text)
 	text = stop_at(empty)
-	check(text.contains("미스") and text.contains("→ P1 차례") and game.rules.current == 0 and not game.rules.free_ball, "또 미스 → 차례 넘김: " + text)
+	check(text.contains("미스") and text.contains("→ 펭귄 차례") and game.rules.current == 0 and not game.rules.free_ball, "또 미스 → 차례 넘김: " + text)
 	# 밖·매트 밖·홀컵 = 파울 + 프리볼
 	text = stop_at(Vector2(300, 900))
 	check(text.contains("파울 (당구대 밖)") and game.rules.free_ball and game.rules.current == 1, "당구대 밖: " + text)
@@ -118,21 +126,23 @@ func _run() -> void:
 	text = stop_at(Vector2(2000, 900))
 	check(text == "" or game.phase == "DONE", "끝난 뒤에는 공이 멈춰도 변화 없음")
 
-	# 인원 바꾸기, 그만두기, R
-	main._on_player_count_pressed(3)
-	check(game.player_count == 3 and game.game_match.hole == 1 and game.balls.size() == 15, "3명으로 새로 시작")
-	check(main.player_buttons[2].text.begins_with("●"), "터치 버튼에 현재 인원 표시")
+	# 그만두기 → 처음 메뉴, 인원·친구 새로
+	main._on_quit_pressed()
+	check(main.setup.visible and main.input_source.blocked and game.balls.size() == 15 and not game.broken, "그만두기: 처음 메뉴로")
+	main._on_setup_start(3, ["turtle", "octopus", "crab"])
+	check(game.player_count == 3 and game.game_match.hole == 1 and game.name_of(2) == "꽃게", "3명으로 새로 시작")
 	game.forced_break = []
 	stop_at(break_spot)
 	check(game.rules.current == 1 and game.broken, "브레이크에 안 들어가면 다음 사람")
+	check(main.status_label.text.contains("문어"), "모니터에 지금 차례 캐릭터 이름")
 	main._on_quit_pressed()
-	check(not game.broken and game.rules.current == 0 and game.player_count == 3, "그만두기: 처음부터")
+	check(not game.broken and game.rules.current == 0, "그만두기: 처음부터")
 	# 브레이크에 8번 → 탈락, 8번 빈 자리에 다시 놓기
-	main._on_player_count_pressed(2)
+	main._on_setup_start(2, ["dolphin", "whale"])
 	game.forced_seed = 7
 	game.forced_break = [8, 4]
 	text = stop_at(break_spot)
-	check(text.contains("8번이") and text.contains("탈락") and game.phase == "SCORECARD", "브레이크 8번: 탈락, 2명이면 홀 끝: " + text)
+	check(text.contains("8번이") and text.contains("돌고래 탈락") and game.phase == "SCORECARD", "브레이크 8번: 탈락, 2명이면 홀 끝: " + text)
 	check(game.balls.has(8) and game.rules.on_table.has(8), "8번은 당구대에 남음")
 	await create_timer(0.5).timeout
 	# 미스 연타는 문제 없어요
@@ -140,7 +150,7 @@ func _run() -> void:
 	check(game.game_match.hole == 1 and not game.broken, "R: 처음부터")
 
 	# 혼자 연습: 타수, 9홀 총 타수 최고 기록
-	main._on_player_count_pressed(1)
+	main._on_setup_start(1, ["seahorse"])
 	game.forced_break = [5]
 	stop_at(break_spot)
 	stop_at(_empty_spot())

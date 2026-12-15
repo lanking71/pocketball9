@@ -21,7 +21,6 @@ const X_SECONDS := 1.5
 ## 가짜 볼트래커(tools/mock_golf_tracker.py)가 읽는 공 자리 파일 이름
 const MOCK_FILE := "mock_balls.json"
 const GROUP_NAMES := {"NONE": "아직", "SOLID": "색깔공", "STRIPE": "띠공"}
-const PLAYER_COLORS := [Color("#ffd24a"), Color("#6ec8ff"), Color("#ff8a8a"), Color("#9dff9d")]
 
 var table := PoolTable.new()
 ## 지금 당구대 위 공들 (번호 -> mm 자리). 이미 들어간 공은 없어요. 판정은 이걸로 해요.
@@ -32,6 +31,8 @@ var pocketed: Array[int] = []
 var game_match := PoolMatch.new(2)
 ## 사람 수 (1~4)
 var player_count := 2
+## 사람마다 고른 바다 친구 id (처음 메뉴에서 골라요). 비어 있으면 P1, P2 … 로 불러요.
+var friends: Array[String] = []
 ## "PLAY" 치는 중 / "SCORECARD" 홀 끝 스코어카드 / "DONE" 9홀 끝
 var phase := "PLAY"
 ## 스코어카드를 보여 주는 시간 (초). 시험에서는 짧게 해요.
@@ -75,7 +76,6 @@ func _init() -> void:
 
 func _ready() -> void:
 	settings.load_saved()
-	player_count = clampi(int(SettingsStore.get_value("pocketball", "players", 2)), 1, 4)
 	best_solo = int(SettingsStore.get_value("pocketball", "best_solo", 0))
 	reset()
 
@@ -142,19 +142,15 @@ func relayout() -> void:
 	queue_redraw()
 
 
-## 사람 수를 바꾸면 처음부터 새로 시작해요 (터치 메뉴)
-func set_player_count(count: int) -> void:
-	player_count = clampi(count, 1, 4)
-	SettingsStore.set_values("pocketball", {"players": player_count})
+## 처음 메뉴에서 인원과 바다 친구를 골랐어요 → 그 사람들로 처음부터 시작 (ids 는 치는 순서대로)
+func start_game(ids: Array) -> void:
+	friends.clear()
+	for id in ids:
+		if SeaFriends.IDS.has(id) and not friends.has(id):
+			friends.append(id)
+	player_count = clampi(friends.size() if friends.size() > 0 else player_count, 1, 4)
 	reset()
-	monitor_changed.emit("%d명으로 시작해요. 첫 번째 사람, 공을 쳐서 브레이크!" % player_count if player_count > 1
-		else "혼자 연습해요. 공을 쳐서 브레이크!")
-
-
-## 그만두기 (처음 메뉴가 생기기 전까지는 처음부터 다시)
-func quit_match() -> void:
-	reset()
-	monitor_changed.emit("그만뒀어요. 새로 시작해요. 공을 쳐서 브레이크!")
+	monitor_changed.emit("%s 부터 브레이크! 공을 쳐 주세요" % name_of(0))
 
 
 func _new_rack() -> void:
@@ -181,8 +177,18 @@ func _stop_animations() -> void:
 	_sinking.clear()
 
 
-static func player_name(p: int) -> String:
+## 사람 p 의 이름: 고른 바다 친구 이름 (펭귄, 물개 …). 아직 안 골랐으면 P1, P2 …
+func name_of(p: int) -> String:
+	if p >= 0 and p < friends.size():
+		return SeaFriends.NAMES[friends[p]]
 	return "P%d" % (p + 1)
+
+
+## 사람 p 의 그림 BBCode (모니터 글자 안에 넣어요). 친구를 안 골랐으면 빈 글자.
+func face_bbcode(p: int, size: int, pose := "idle") -> String:
+	if p >= 0 and p < friends.size():
+		return "[img=%d]%s[/img]" % [size, SeaFriends.face_path(friends[p], pose)]
+	return ""
 
 
 ## 멈춘 자리가 볼트래커 홀컵 자리인지 (HOLE_IN 은 main 까지 "그 자리에 멈춤" 으로만 넘어와요)
@@ -257,18 +263,18 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 		match e["type"]:
 			"POCKET":
 				if e["ball"] == 8:
-					lines.append("8번! %s 홀 승리" % player_name(p) if player_count > 1 else "8번! 홀 끝")
+					lines.append("8번! %s 홀 승리" % name_of(p) if player_count > 1 else "8번! 홀 끝")
 					hit = true
 				elif not broke:
 					lines.append("%d번 들어감!" % e["ball"] + ("" if streak_stop else " 계속"))
 					hit = true
 			"GROUP_SET":
-				lines.append("%s %s!" % [player_name(p), GROUP_NAMES[e["group_set"]]] if player_count > 1
+				lines.append("%s %s!" % [name_of(p), GROUP_NAMES[e["group_set"]]] if player_count > 1
 					else "%s 으로 정해졌어요!" % GROUP_NAMES[e["group_set"]])
 			"FOUL":
 				lines.append(_foul_text(e["kind"]))
 			"FREE_BALL":
-				lines.append("→ %s 프리볼" % player_name(p) + (" (어디서든 OK)" if rules.free_anywhere else ""))
+				lines.append("→ %s 프리볼" % name_of(p) + (" (어디서든 OK)" if rules.free_anywhere else ""))
 			"STREAK_LIMIT":
 				lines.append("연속 %d번! 다음 사람" % e["count"])
 			"FREE_RETRY":
@@ -277,17 +283,17 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 				lines.append("미스 (아무 공도 안 맞음)")
 			"TURN":
 				if not (e["player"] == rules.current and lines.size() > 0 and lines[-1].begins_with("→")):
-					lines.append("→ %s 차례" % player_name(e["player"]))
+					lines.append("→ %s 차례" % name_of(e["player"]))
 			"ELIMINATED":
 				if e["reason"] == "EARLY_EIGHT":
 					_show_x()
-					lines.append("8번 일찍… %s 탈락" % player_name(p))
+					lines.append("8번 일찍… %s 탈락" % name_of(p))
 				else:
-					lines.append("앗, 브레이크에 8번이! %s 탈락" % player_name(p))
+					lines.append("앗, 브레이크에 8번이! %s 탈락" % name_of(p))
 			"HOLE_WIN":
 				winner = p
 				if lines.is_empty() or not lines[-1].begins_with("8번!"):
-					lines.append("%s 만 남았어요! 홀 승리" % player_name(p))
+					lines.append("%s만 남았어요! 홀 승리" % name_of(p))
 			"HOLE_FAIL":
 				failed = true
 				_show_x()
@@ -343,7 +349,7 @@ func _after_scorecard() -> void:
 		_new_rack()
 		last_stop = Vector2.INF
 	queue_redraw()
-	monitor_changed.emit("%s" % ("게임이 끝났어요! R 로 다시 시작" if phase == "DONE" else "%d번째 홀! %s 부터 브레이크" % [game_match.hole, player_name(rules.current)]))
+	monitor_changed.emit("%s" % ("게임이 끝났어요! R 로 다시 시작" if phase == "DONE" else "%d번째 홀! %s 부터 브레이크" % [game_match.hole, name_of(rules.current)]))
 
 
 ## 혼자 칠 때 8번 일찍 → 같은 홀을 다시 (타수는 이어서)
@@ -461,33 +467,30 @@ func balls_bbcode() -> String:
 	return "[center]" + "  ".join(parts) + "[/center]"
 
 
-## 모니터 아래쪽 칸: 홀 번호, 지금 차례, 사람마다 종류·넣은 공·점수. 스코어카드·끝 화면도 여기서.
+## 모니터 아래쪽 칸: 홀 번호, 지금 차례(캐릭터 크게), 사람마다 캐릭터·종류·넣은 공·점수. 스코어카드·끝 화면도 여기서.
 func status_bbcode() -> String:
 	if phase == "SCORECARD" or phase == "DONE":
 		return _scorecard_bbcode()
 	var m := game_match
 	var lines: PackedStringArray = []
-	lines.append("[center][font_size=34]홀 %d / %d[/font_size][/center]" % [m.hole, PoolMatch.HOLES])
-	var turn := "[color=#%s]지금 %s 차례[/color]" % [(PLAYER_COLORS[rules.current] as Color).to_html(false), player_name(rules.current)]
+	lines.append("[center][font_size=30]홀 %d / %d[/font_size][/center]" % [m.hole, PoolMatch.HOLES])
+	var cur := rules.current
+	var turn := "%s [font_size=46][color=#ffd24a]%s 차례[/color][/font_size]" % [face_bbcode(cur, 84, "happy" if rules.broken else "idle"), name_of(cur)]
 	if player_count == 1:
-		turn = "[color=#ffd24a]지금 %d번째 샷[/color]" % (rules.shots[0] + 1)
+		turn = "%s [font_size=46][color=#ffd24a]%s · %d번째 샷[/color][/font_size]" % [face_bbcode(cur, 84), name_of(cur), rules.shots[0] + 1]
 	if rules.free_ball:
-		turn += "  ★프리볼 (아무 데나)" if rules.free_anywhere else "  ★프리볼"
+		turn += "  [font_size=36]★프리볼 (아무 데나)[/font_size]" if rules.free_anywhere else "  [font_size=36]★프리볼[/font_size]"
 	if not rules.broken:
-		turn += "  (브레이크!)"
-	lines.append("[center][font_size=48]%s[/font_size][/center]" % turn)
+		turn += "  [font_size=36](브레이크!)[/font_size]"
+	lines.append("[center]%s[/center]" % turn)
 	for i in player_count:
-		var color: String = PLAYER_COLORS[i].to_html(false)
 		var group := String(GROUP_NAMES[rules.groups[i]])
-		var extra := ""
-		if rules.eliminated[i]:
-			extra = " · 탈락"
 		var count: int = pockets_by_player[i] if i < pockets_by_player.size() else 0
 		var score_text := "점수 %d" % m.scores[i] if player_count > 1 else "타수 %d" % rules.shots[0]
-		var line := "[color=#%s]%s[/color]  %s · 넣은 공 %d · %s%s" % [color, player_name(i), group, count, score_text, extra]
+		var line := "%s %s  %s · 넣은 공 %d · %s" % [face_bbcode(i, 40, "head" if rules.eliminated[i] else "idle"), name_of(i), group, count, score_text]
 		if rules.eliminated[i]:
-			line = "[color=#777777]%s  %s · 넣은 공 %d%s[/color]" % [player_name(i), group, count, extra]
-		lines.append("[font_size=30]" + line + "[/font_size]")
+			line = "[color=#777777]%s %s  %s · 넣은 공 %d · 탈락[/color]" % [face_bbcode(i, 40, "head"), name_of(i), group, count]
+		lines.append("[font_size=28]" + line + "[/font_size]")
 	return "\n".join(lines)
 
 
@@ -498,28 +501,32 @@ func _scorecard_bbcode() -> String:
 	for h in PoolMatch.HOLES:
 		if h < m.hole_winners.size():
 			var w: int = m.hole_winners[h]
-			cells.append("[color=#ffd24a]%s[/color]" % (player_name(w) if player_count > 1 else "✓"))
+			cells.append(face_bbcode(w, 40, "happy") if player_count > 1 and face_bbcode(w, 40) != "" else "[color=#ffd24a]%s[/color]" % (name_of(w) if player_count > 1 else "✓"))
 		else:
 			cells.append("[color=#555555]·[/color]")
 	if phase == "DONE":
 		if player_count == 1:
-			lines.append("[center][font_size=48][color=#ffd24a]9홀 끝! 총 %d타[/color][/font_size][/center]" % m.solo_total_shots)
-			lines.append("[center][font_size=34]최고 기록 %d타[/font_size][/center]" % best_solo)
+			lines.append("[center]%s [font_size=44][color=#ffd24a]%s 9홀 끝! 총 %d타[/color][/font_size][/center]" % [face_bbcode(0, 90, "trophy"), name_of(0), m.solo_total_shots])
+			lines.append("[center][font_size=32]최고 기록 %d타[/font_size][/center]" % best_solo)
 		else:
 			var names: PackedStringArray = []
+			var faces := ""
 			for w in m.winners():
-				names.append(player_name(w))
+				names.append(name_of(w))
+				faces += face_bbcode(w, 90, "trophy")
 			var title_text := "공동 우승 " if m.winners().size() > 1 else "우승 "
-			lines.append("[center][font_size=52][color=#ffd24a]%s%s![/color][/font_size][/center]" % [title_text, " · ".join(names)])
+			lines.append("[center]%s[/center]" % faces)
+			lines.append("[center][font_size=48][color=#ffd24a]%s%s![/color][/font_size][/center]" % [title_text, " · ".join(names)])
 	else:
-		var who := "" if player_count == 1 else " · %s 승리" % player_name(last_hole_winner)
-		lines.append("[center][font_size=44][color=#ffd24a]%d홀 끝%s[/color][/font_size][/center]" % [m.hole, who])
-	lines.append("[center][font_size=34]%s[/font_size][/center]" % "  ".join(cells))
+		var who := "" if player_count == 1 else " · %s 승리" % name_of(last_hole_winner)
+		var face := face_bbcode(last_hole_winner, 70, "happy") if player_count > 1 else ""
+		lines.append("[center]%s [font_size=42][color=#ffd24a]%d홀 끝%s[/color][/font_size][/center]" % [face, m.hole, who])
+	lines.append("[center][font_size=32]%s[/font_size][/center]" % "  ".join(cells))
 	if player_count > 1:
 		var scores: PackedStringArray = []
 		for i in player_count:
-			scores.append("[color=#%s]%s %d점[/color]" % [PLAYER_COLORS[i].to_html(false), player_name(i), m.scores[i]])
-		lines.append("[center][font_size=34]%s[/font_size][/center]" % "   ".join(scores))
+			scores.append("%s %s %d점" % [face_bbcode(i, 34), name_of(i), m.scores[i]])
+		lines.append("[center][font_size=30]%s[/font_size][/center]" % "   ".join(scores))
 	return "\n".join(lines)
 
 

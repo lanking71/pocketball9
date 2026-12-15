@@ -32,8 +32,8 @@ var tracker_label := Label.new()
 var help_label := Label.new()
 var touch_layer := CanvasLayer.new()
 var status_label := RichTextLabel.new()  ## 사람 칸·스코어카드 (게임에 status_bbcode() 가 있을 때만)
-var player_buttons: Array[Button] = []
 var quit_button := Button.new()
+var setup := SetupScreen.new()  ## 처음 메뉴: 인원과 바다 친구 고르기
 var game_settings_button := Button.new()
 var game_settings_panel := GameSettingsPanel.new()
 var settings_label := Label.new()  ## 모니터 위쪽 작은 글자: 지금 설정
@@ -41,8 +41,8 @@ var _f2_rows := {}  ## F2 설정 화면에 끼운 게임 설정 칸들 (key -> O
 var balls_label := RichTextLabel.new()  ## 남은 공 줄 (게임에 balls_bbcode() 가 있을 때만)
 var restart_button := Button.new()
 var settings_button := Button.new()
-## 🏠 다른 게임 고르기 버튼 (런처에서 켜졌을 때만 있어요. 아니면 null)
-var home_button: Button
+## 🏠 다른 게임 고르기 버튼은 처음 메뉴(setup)에 붙어요 (런처에서 켜졌을 때만)
+var home_button: Button  ## (쓰지 않아요. 항상 null)
 ## 처음 메뉴에서 3분 동안 안 만지면 끄는 감시자 (런처에서 켜졌을 때만. 아니면 null)
 var launcher_idle: LauncherIdle
 var _notice_layer := CanvasLayer.new()
@@ -71,9 +71,9 @@ func _ready() -> void:
 	tracker_client.shot_log.status_changed.connect(_show_log_status)
 	_show_log_status()
 	title_label.text = game.title()
-	info_label.text = "공을 쳐 주세요 (매트 창을 클릭해도 돼요)"
 	_setup_launcher()
 	_update_balls_label()
+	_open_setup()
 	_apply_window_mode.call_deferred()
 
 
@@ -90,10 +90,9 @@ func _setup_launcher() -> void:
 	LauncherLink.on_before_quit(display.save)
 	LauncherLink.on_before_quit(tracker_client.close)
 	LauncherLink.press_sound = func(): sounds.play("select")
-	home_button = LauncherLink.add_home_button(touch_layer, Rect2(0, 0, 100, 100))
-	# 예시 게임은 처음 메뉴가 없어서 "항상 true" 자리표시를 써요.
-	# 새 게임에서는 "처음 메뉴가 보일 때만 true" 를 돌려주게 바꿔요. 게임을 하는 중에는 false 여야 세지 않아요.
-	launcher_idle = LauncherLink.watch_idle(self, func() -> bool: return true)
+	setup.add_home_button()  # 처음 메뉴 왼쪽 위의 🏠 버튼 (쪽지가 없으면 안 생겨요)
+	# 처음 메뉴가 보이는 동안만 3분을 세요. 게임을 하는 중에는 세지 않아요.
+	launcher_idle = LauncherLink.watch_idle(self, func() -> bool: return setup.visible)
 
 
 func _build_mat() -> void:
@@ -157,19 +156,15 @@ func _build_monitor() -> void:
 		button.add_theme_font_size_override("font_size", 46)
 		button.pressed.connect(pair[2])
 		touch_layer.add_child(button)
-	# 사람 수 1~4명 버튼, 그만두기 (임시: 캐릭터 고르기는 단계 5)
-	for count in range(1, 5):
-		var button := Button.new()
-		button.text = "%d명" % count
-		button.focus_mode = Control.FOCUS_NONE
-		button.add_theme_font_size_override("font_size", 40)
-		button.pressed.connect(_on_player_count_pressed.bind(count))
-		touch_layer.add_child(button)
-		player_buttons.append(button)
+	# 처음 메뉴 (인원 + 바다 친구 고르기). 터치 창이 있으면 그 창으로 옮겨져요.
+	add_child(setup)
+	setup.start_requested.connect(_on_setup_start)
+	setup.start_button.set_meta("sfx", "")
 	quit_button.text = "✕ 그만두기"
 	quit_button.focus_mode = Control.FOCUS_NONE
 	quit_button.add_theme_font_size_override("font_size", 40)
 	quit_button.pressed.connect(_on_quit_pressed)
+	quit_button.text = "■  그만두기"
 	touch_layer.add_child(quit_button)
 	game_settings_button.text = "🎱 게임 설정"
 	game_settings_button.focus_mode = Control.FOCUS_NONE
@@ -276,13 +271,7 @@ func _update_balls_label() -> void:
 	status_label.visible = game.has_method("status_bbcode")
 	if status_label.visible:
 		status_label.text = game.call("status_bbcode")
-	var has_players := game.has_method("set_player_count")
-	for i in player_buttons.size():
-		player_buttons[i].visible = has_players
-		var on: bool = has_players and game.get("player_count") == i + 1
-		player_buttons[i].text = ("●%d명" if on else "%d명") % (i + 1)
-	quit_button.visible = game.has_method("quit_match")
-	game_settings_button.visible = game.has_method("set_setting")
+	game_settings_button.visible = game.has_method("set_setting") and not setup.visible
 	_sync_game_settings_ui()
 
 
@@ -326,22 +315,44 @@ func _sync_game_settings_ui() -> void:
 	settings_label.visible = true
 
 
-func _on_player_count_pressed(count: int) -> void:
+## 처음 메뉴를 열어요 (게임 시작 전, 그만두기)
+func _open_setup() -> void:
+	ball_trail.clear()
+	ball_marker.visible = false
+	mat_view.clear_stop()
+	game_settings_panel.visible = false
+	game.reset()
+	setup.open()
+	input_source.blocked = true  # 고르는 동안에는 공이 멈춰도 게임에 안 들어가요
+	info_label.text = "인원과 바다 친구를 골라 주세요"
+	_update_balls_label()
+
+
+## 처음 메뉴에서 "게임 시작": 고른 친구들로 새 게임
+func _on_setup_start(count: int, friends: Array) -> void:
 	sounds.play("select")
+	setup.visible = false
+	input_source.blocked = false
 	ball_trail.clear()
 	ball_marker.visible = false
 	mat_view.clear_stop()
-	game.call("set_player_count", count)
+	game.call("start_game", friends)
 	_update_balls_label()
 
 
+## 그만두기: 처음 메뉴로. 런처에서 켜졌고 우승 화면이면 "다른 게임 고르기" (끄기)
 func _on_quit_pressed() -> void:
+	if _launcher_champion():
+		sounds.play("select")
+		LauncherLink.quit_to_launcher(get_tree())
+		return
 	sounds.play("turn")
-	ball_trail.clear()
-	ball_marker.visible = false
-	mat_view.clear_stop()
-	game.call("quit_match")
-	_update_balls_label()
+	_open_setup()
+
+
+## 런처에서 켜졌고 9홀이 다 끝난 우승 화면일 때: 버튼이 "같은 게임 또 하기" / "🏠 다른 게임 고르기" 로 바뀌어요
+func _launcher_champion() -> bool:
+	return LauncherLink.from_launcher() and game.get("phase") == "DONE"
 
 
 ## 게임이 "모니터를 바꿔 주세요" 하고 알릴 때 (스코어카드가 끝나 다음 홀로 갈 때 등)
@@ -352,6 +363,13 @@ func _on_game_monitor_changed(text: String) -> void:
 
 
 func _restart() -> void:
+	if setup.visible:
+		sounds.play("select")
+		return
+	if _launcher_champion():
+		sounds.play("select")
+		_open_setup()  # 우승 화면에서는 "같은 게임 또 하기" = 처음 메뉴로
+		return
 	sounds.play("turn")
 	ball_trail.clear()
 	ball_marker.visible = false
@@ -549,7 +567,7 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 		get_window().content_scale_size = Vector2i(int(screen.y), int(screen.x))
 		turn = Transform2D(PI / 2, Vector2(screen.y, 0)) if rotation > 0 else Transform2D(-PI / 2, Vector2(0, screen.x))
 	get_window().canvas_transform = turn
-	for layer in [settings_menu, touch_layer]:
+	for layer in [setup, settings_menu, touch_layer]:
 		layer.transform = turn
 	var stage: Rect2
 	if portrait:
@@ -558,9 +576,9 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 		_place(info_label, stage)
 		_place(balls_label, Rect2(20, 1100, 1040, 60))
 		_place(settings_label, Rect2(20, 205, 1040, 40))
-		_place(status_label, Rect2(20, 1165, 1040, 240))
-		_place(tracker_label, Rect2(40, 1408, 1000, 36))
-		_place(help_label, Rect2(40, 1446, 1000, 36))
+		_place(status_label, Rect2(20, 1165, 1040, 340))
+		_place(tracker_label, Rect2(40, 1510, 1000, 36))
+		_place(help_label, Rect2(40, 1550, 1000, 36))
 		_miss_info.position = Vector2(40, 1680)
 	else:
 		stage = Rect2(360, 280, 1200, 440)
@@ -575,6 +593,7 @@ func _apply_layout(portrait: bool, rotation: int) -> void:
 	tracker_label.visible = display.show_info
 	help_label.visible = display.show_info
 	backdrop.set_layout(screen, stage)
+	setup.fit(screen)
 	settings_menu.fit_screen(screen)
 	_place_buttons(screen, portrait)
 
@@ -587,62 +606,35 @@ func _apply_control_window(count: int) -> void:
 	else:
 		control_window.visible = false
 	if on != _control_on:
-		for layer in [settings_menu, touch_layer]:
+		for layer in [setup, settings_menu, touch_layer]:
 			layer.reparent(control_window if on else self)
 		_control_on = on
 	if on:
 		var screen := Vector2(ControlWindow.DESIGN_SIZE)
-		for layer in [settings_menu, touch_layer]:
+		for layer in [setup, settings_menu, touch_layer]:
 			layer.transform = Transform2D.IDENTITY
+		setup.fit(screen)
 		settings_menu.fit_screen(screen)
 		_place_buttons(screen, false)
 
 
 func _place_buttons(screen: Vector2, portrait: bool) -> void:
-	_place_player_buttons(portrait)
 	if _control_on:
-		_place(restart_button, Rect2(510, 400, 900, 260))
-		_place(settings_button, Rect2(660, 720, 600, 130))
-		if home_button:
-			_place(home_button, Rect2(560, 880, 800, 130))
-	elif portrait:
-		_place(restart_button, Rect2(60, 1765, 470, 130))
-		_place(settings_button, Rect2(550, 1765, 470, 130))
-		if home_button:
-			_place(home_button, Rect2(550, 1610, 470, 100))
-	elif home_button:
-		# 가로 화면: 버튼 3개를 나란히
-		_place(restart_button, Rect2(screen.x / 2.0 - 720, 950, 460, 100))
-		_place(settings_button, Rect2(screen.x / 2.0 - 230, 950, 460, 100))
-		_place(home_button, Rect2(screen.x / 2.0 + 260, 950, 460, 100))
-	else:
-		_place(restart_button, Rect2(screen.x / 2.0 - 480, 950, 470, 100))
-		_place(settings_button, Rect2(screen.x / 2.0 + 10, 950, 470, 100))
-
-
-func _place_player_buttons(portrait: bool) -> void:
-	if _control_on:
-		# 결과 글자(2줄)가 인원 버튼과 안 겹치게 터치 창 글자 칸을 위로 올려요 (scripts/core 는 그대로)
-		control_window.status_label.position = Vector2(60, 10)
-		control_window.status_label.size = Vector2(1800, 230)
-	for i in player_buttons.size():
-		if _control_on:
-			_place(player_buttons[i], Rect2(510 + i * 230, 265, 210, 105))
-		elif portrait:
-			_place(player_buttons[i], Rect2(40 + i * 180, 1495, 170, 100))
-		else:
-			_place(player_buttons[i], Rect2(40, 300 + i * 110, 250, 100))
-	if _control_on:
-		_place(quit_button, Rect2(1450, 400, 360, 260))
-		_place(game_settings_button, Rect2(1300, 720, 420, 130))
+		_place(restart_button, Rect2(60, 420, 880, 300))
+		_place(quit_button, Rect2(980, 420, 880, 300))
+		_place(settings_button, Rect2(500, 870, 420, 130))
+		_place(game_settings_button, Rect2(1000, 870, 420, 130))
 		_place(game_settings_panel, Rect2(360, 100, 1200, 820))
 	elif portrait:
-		_place(quit_button, Rect2(770, 1495, 270, 100))
+		_place(restart_button, Rect2(60, 1765, 310, 130))
+		_place(quit_button, Rect2(385, 1765, 310, 130))
+		_place(settings_button, Rect2(710, 1765, 310, 130))
 		_place(game_settings_button, Rect2(60, 1610, 470, 100))
 		_place(game_settings_panel, Rect2(40, 480, 1000, 820))
 	else:
-		_place(quit_button, Rect2(40, 750, 250, 100))
-		_place(game_settings_button, Rect2(40, 860, 250, 100))
+		for i in 3:
+			_place([restart_button, quit_button, settings_button][i], Rect2(screen.x / 2.0 - 720 + i * 490, 950, 460, 100))
+		_place(game_settings_button, Rect2(40, 840, 250, 90))
 		_place(game_settings_panel, Rect2(360, 60, 1200, 820))
 
 
@@ -652,5 +644,16 @@ func _place(control: Control, rect: Rect2) -> void:
 
 
 func _process(_delta: float) -> void:
+	var setting_up := setup.visible
+	setup.set_peek(calibration.active)
+	for button in [restart_button, quit_button, game_settings_button]:
+		button.visible = not setting_up
+	if not setting_up:
+		if _launcher_champion():
+			restart_button.text = "↻  같은 게임 또 하기"
+			quit_button.text = LauncherLink.HOME_TEXT
+		else:
+			restart_button.text = "↻  처음부터"
+			quit_button.text = "■  그만두기"
 	if _control_on:
 		control_window.status_label.text = info_label.text
