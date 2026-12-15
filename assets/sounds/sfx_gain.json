@@ -2,25 +2,38 @@
  "version": 1,
  "target_voice_db": -20.0,
  "sfx_offset_db": -3.0,
- "voice_gain_db": 0.0,
+ "voice_gain_db": -1.6,
  "sfx": {
   "flip": -2.8,
   "turn": -4.5,
-  "miss": -12.2,
-  "win": -7.6,
   "select": -8.6,
   "cancel": -0.6,
-  "start": -11.3
+  "start": -11.3,
+  "break": 4.8,
+  "pocket": 6.9,
+  "foul": -2.6,
+  "miss": 7.7,
+  "group": -2.8,
+  "win": -8.2,
+  "runout": -7.3,
+  "champion": -6.0
  },
  "measured": {
+  "voice_median_db": -18.4,
   "sfx": {
    "flip": -20.2,
    "turn": -18.5,
-   "miss": -10.8,
-   "win": -15.4,
    "select": -14.4,
    "cancel": -22.4,
-   "start": -11.7
+   "start": -11.7,
+   "break": -31.4,
+   "pocket": -32.6,
+   "foul": -20.4,
+   "miss": -30.7,
+   "group": -20.2,
+   "win": -14.8,
+   "runout": -15.7,
+   "champion": -17.0
   }
  }
 }

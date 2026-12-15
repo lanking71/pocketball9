@@ -14,8 +14,14 @@
 이름,설명,길이(초)
 flip,"a crisp short wooden tap",0.6
 turn,"a single short bright bell ding, clean notification chime",0.8
-miss,"a short sad descending wah wah trombone, light-hearted fail sound",1.2
-win,"triumphant short fanfare with bright trumpets and a cymbal shimmer, celebration victory",2.5
 select,"a cheerful soft pop click, cute button select sound",0.5
 cancel,"a soft low click, gentle back button sound",0.5
 start,"a bright upbeat whoosh with a rising chime, game start sound",1.5
+break,"a billiard pool break shot: the cue ball cracks into a rack and many billiard balls clack and scatter, sharp realistic crack",1.0
+pocket,"a single billiard ball rolls and drops into a pool table pocket with a soft thunk and a short rolling rumble",0.8
+foul,"a short soft gentle buzzer error tone, low and mellow, not harsh",0.6
+miss,"a soft dull thud of a billiard ball slowing and stopping on felt cloth, short",0.5
+group,"a short bright sparkling chime ding-ling, positive notification",0.8
+win,"a short triumphant fanfare with bright trumpets and cymbal shimmer, celebration, under two seconds",2.0
+runout,"a big triumphant fanfare with trumpets, drum roll and cymbal crash, epic celebration, about three seconds",3.0
+champion,"a grand victory celebration with fanfare, cheering crowd and applause, ending bright, about four seconds",4.0

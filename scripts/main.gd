@@ -33,6 +33,7 @@ var help_label := Label.new()
 var touch_layer := CanvasLayer.new()
 var status_label := RichTextLabel.new()  ## 사람 칸·스코어카드 (게임에 status_bbcode() 가 있을 때만)
 var quit_button := Button.new()
+var pocket_audio := PocketAudio.new()  ## 포켓볼 효과음·캐릭터 멘트 (줄 서서)
 var monitor_fx := MonitorFx.new()  ## 모니터 연출: 큰 글씨·표정·폭죽·날아가는 공
 var setup := SetupScreen.new()  ## 처음 메뉴: 인원과 바다 친구 고르기
 var game_settings_button := Button.new()
@@ -111,6 +112,11 @@ func _build_mat() -> void:
 	mapping.changed.connect(game.relayout)
 	if game.has_signal("monitor_changed"):
 		game.connect("monitor_changed", _on_game_monitor_changed)
+	if game.has_signal("sfx_requested"):
+		pocket_audio.game = game
+		pocket_audio.voice_bank = voice_bank
+		game.connect("sfx_requested", pocket_audio.play_sfx)
+		game.connect("voice_requested", pocket_audio.say)
 	if game.has_signal("effect"):
 		monitor_fx.game = game
 		game.connect("effect", monitor_fx.play)
@@ -163,6 +169,7 @@ func _build_monitor() -> void:
 	# 처음 메뉴 (인원 + 바다 친구 고르기). 터치 창이 있으면 그 창으로 옮겨져요.
 	add_child(setup)
 	add_child(monitor_fx)
+	add_child(pocket_audio)
 	setup.start_requested.connect(_on_setup_start)
 	setup.start_button.set_meta("sfx", "")
 	quit_button.text = "✕ 그만두기"
@@ -242,7 +249,6 @@ func _show_result(result: Dictionary, mm: Vector2) -> void:
 	var hit: bool = result.get("hit", false)
 	info_label.text = result.get("text", "")
 	_update_balls_label()
-	sounds.play("win" if hit else "miss")
 	_stop_line += " → " + ("맞음" if hit else "빗나감")
 	_update_tracker_label()
 	if not hit:
@@ -322,6 +328,7 @@ func _sync_game_settings_ui() -> void:
 
 ## 처음 메뉴를 열어요 (게임 시작 전, 그만두기)
 func _open_setup() -> void:
+	pocket_audio.clear()
 	ball_trail.clear()
 	ball_marker.visible = false
 	mat_view.clear_stop()
@@ -417,7 +424,9 @@ func _handle_key(event: InputEvent) -> void:
 			voice_bank.set_enabled(on)
 			info_label.text = "음성 안내를 켰어요" if on else "음성 안내를 껐어요"
 		KEY_S:
-			info_label.text = "소리 켰어요" if sounds.toggle() else "소리 껐어요"
+			var sound_on := sounds.toggle()
+			pocket_audio.enabled = sound_on
+			info_label.text = "소리 켰어요" if sound_on else "소리 껐어요"
 		_:
 			if calibration.active:
 				_handle_calibration_key(event.keycode)

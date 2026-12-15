@@ -1,0 +1,2134 @@
+{
+ "version": 1,
+ "model": "eleven_multilingual_v2",
+ "lines": [
+  {
+   "when": "break",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "break__penguin__1.mp3",
+     "text": "브레이크! 간다!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "break__penguin__2.mp3",
+     "text": "공들아, 흩어져라!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "break",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "break__seal__1.mp3",
+     "text": "브레이크! 간다!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "break__seal__2.mp3",
+     "text": "공들아, 흩어져라!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "break",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "break__turtle__1.mp3",
+     "text": "브레이크! 간다!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "break__turtle__2.mp3",
+     "text": "공들아, 흩어져라!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "break",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "break__octopus__1.mp3",
+     "text": "브레이크! 간다!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "break__octopus__2.mp3",
+     "text": "공들아, 흩어져라!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "break",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "break__dolphin__1.mp3",
+     "text": "브레이크! 간다!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "break__dolphin__2.mp3",
+     "text": "공들아, 흩어져라!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "break",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "break__crab__1.mp3",
+     "text": "브레이크! 간다!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "break__crab__2.mp3",
+     "text": "공들아, 흩어져라!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "break",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "break__seahorse__1.mp3",
+     "text": "브레이크! 간다!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "break__seahorse__2.mp3",
+     "text": "공들아, 흩어져라!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "break",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "break__whale__1.mp3",
+     "text": "브레이크! 간다!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "break__whale__2.mp3",
+     "text": "공들아, 흩어져라!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_solid",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "group_solid__penguin__1.mp3",
+     "text": "나는 색깔공이야!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "group_solid__penguin__2.mp3",
+     "text": "색깔공은 내 거야!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_solid",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "group_solid__seal__1.mp3",
+     "text": "나는 색깔공이야!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "group_solid__seal__2.mp3",
+     "text": "색깔공은 내 거야!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_solid",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "group_solid__turtle__1.mp3",
+     "text": "나는 색깔공이야!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "group_solid__turtle__2.mp3",
+     "text": "색깔공은 내 거야!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_solid",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "group_solid__octopus__1.mp3",
+     "text": "나는 색깔공이야!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "group_solid__octopus__2.mp3",
+     "text": "색깔공은 내 거야!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_solid",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "group_solid__dolphin__1.mp3",
+     "text": "나는 색깔공이야!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "group_solid__dolphin__2.mp3",
+     "text": "색깔공은 내 거야!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_solid",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "group_solid__crab__1.mp3",
+     "text": "나는 색깔공이야!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "group_solid__crab__2.mp3",
+     "text": "색깔공은 내 거야!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_solid",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "group_solid__seahorse__1.mp3",
+     "text": "나는 색깔공이야!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "group_solid__seahorse__2.mp3",
+     "text": "색깔공은 내 거야!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_solid",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "group_solid__whale__1.mp3",
+     "text": "나는 색깔공이야!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "group_solid__whale__2.mp3",
+     "text": "색깔공은 내 거야!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_stripe",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "group_stripe__penguin__1.mp3",
+     "text": "나는 띠공이야!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "group_stripe__penguin__2.mp3",
+     "text": "띠공은 내 거야!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_stripe",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "group_stripe__seal__1.mp3",
+     "text": "나는 띠공이야!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "group_stripe__seal__2.mp3",
+     "text": "띠공은 내 거야!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_stripe",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "group_stripe__turtle__1.mp3",
+     "text": "나는 띠공이야!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "group_stripe__turtle__2.mp3",
+     "text": "띠공은 내 거야!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_stripe",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "group_stripe__octopus__1.mp3",
+     "text": "나는 띠공이야!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "group_stripe__octopus__2.mp3",
+     "text": "띠공은 내 거야!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_stripe",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "group_stripe__dolphin__1.mp3",
+     "text": "나는 띠공이야!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "group_stripe__dolphin__2.mp3",
+     "text": "띠공은 내 거야!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_stripe",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "group_stripe__crab__1.mp3",
+     "text": "나는 띠공이야!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "group_stripe__crab__2.mp3",
+     "text": "띠공은 내 거야!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_stripe",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "group_stripe__seahorse__1.mp3",
+     "text": "나는 띠공이야!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "group_stripe__seahorse__2.mp3",
+     "text": "띠공은 내 거야!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "group_stripe",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "group_stripe__whale__1.mp3",
+     "text": "나는 띠공이야!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "group_stripe__whale__2.mp3",
+     "text": "띠공은 내 거야!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "pocket",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "pocket__penguin__1.mp3",
+     "text": "들어갔다!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "pocket__penguin__2.mp3",
+     "text": "쏙! 들어갔어!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "pocket",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "pocket__seal__1.mp3",
+     "text": "들어갔다!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "pocket__seal__2.mp3",
+     "text": "쏙! 들어갔어!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "pocket",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "pocket__turtle__1.mp3",
+     "text": "들어갔다!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "pocket__turtle__2.mp3",
+     "text": "쏙! 들어갔어!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "pocket",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "pocket__octopus__1.mp3",
+     "text": "들어갔다!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "pocket__octopus__2.mp3",
+     "text": "쏙! 들어갔어!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "pocket",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "pocket__dolphin__1.mp3",
+     "text": "들어갔다!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "pocket__dolphin__2.mp3",
+     "text": "쏙! 들어갔어!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "pocket",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "pocket__crab__1.mp3",
+     "text": "들어갔다!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "pocket__crab__2.mp3",
+     "text": "쏙! 들어갔어!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "pocket",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "pocket__seahorse__1.mp3",
+     "text": "들어갔다!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "pocket__seahorse__2.mp3",
+     "text": "쏙! 들어갔어!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "pocket",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "pocket__whale__1.mp3",
+     "text": "들어갔다!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "pocket__whale__2.mp3",
+     "text": "쏙! 들어갔어!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "combo",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "combo__penguin__1.mp3",
+     "text": "연속이다! 또 들어갔어!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "combo__penguin__2.mp3",
+     "text": "와, 계속 들어간다!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "combo",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "combo__seal__1.mp3",
+     "text": "연속이다! 또 들어갔어!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "combo__seal__2.mp3",
+     "text": "와, 계속 들어간다!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "combo",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "combo__turtle__1.mp3",
+     "text": "연속이다! 또 들어갔어!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "combo__turtle__2.mp3",
+     "text": "와, 계속 들어간다!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "combo",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "combo__octopus__1.mp3",
+     "text": "연속이다! 또 들어갔어!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "combo__octopus__2.mp3",
+     "text": "와, 계속 들어간다!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "combo",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "combo__dolphin__1.mp3",
+     "text": "연속이다! 또 들어갔어!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "combo__dolphin__2.mp3",
+     "text": "와, 계속 들어간다!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "combo",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "combo__crab__1.mp3",
+     "text": "연속이다! 또 들어갔어!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "combo__crab__2.mp3",
+     "text": "와, 계속 들어간다!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "combo",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "combo__seahorse__1.mp3",
+     "text": "연속이다! 또 들어갔어!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "combo__seahorse__2.mp3",
+     "text": "와, 계속 들어간다!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "combo",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "combo__whale__1.mp3",
+     "text": "연속이다! 또 들어갔어!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "combo__whale__2.mp3",
+     "text": "와, 계속 들어간다!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "foul",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "foul__penguin__1.mp3",
+     "text": "앗, 파울이에요.",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "foul__penguin__2.mp3",
+     "text": "어머, 파울이래요.",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "foul",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "foul__seal__1.mp3",
+     "text": "앗, 파울이에요.",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "foul__seal__2.mp3",
+     "text": "어머, 파울이래요.",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "foul",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "foul__turtle__1.mp3",
+     "text": "앗, 파울이에요.",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "foul__turtle__2.mp3",
+     "text": "어머, 파울이래요.",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "foul",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "foul__octopus__1.mp3",
+     "text": "앗, 파울이에요.",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "foul__octopus__2.mp3",
+     "text": "어머, 파울이래요.",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "foul",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "foul__dolphin__1.mp3",
+     "text": "앗, 파울이에요.",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "foul__dolphin__2.mp3",
+     "text": "어머, 파울이래요.",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "foul",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "foul__crab__1.mp3",
+     "text": "앗, 파울이에요.",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "foul__crab__2.mp3",
+     "text": "어머, 파울이래요.",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "foul",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "foul__seahorse__1.mp3",
+     "text": "앗, 파울이에요.",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "foul__seahorse__2.mp3",
+     "text": "어머, 파울이래요.",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "foul",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "foul__whale__1.mp3",
+     "text": "앗, 파울이에요.",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "foul__whale__2.mp3",
+     "text": "어머, 파울이래요.",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "free_ball",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "free_ball__penguin__1.mp3",
+     "text": "프리볼 받았어요!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "free_ball__penguin__2.mp3",
+     "text": "프리볼이다, 아무 데나!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "free_ball",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "free_ball__seal__1.mp3",
+     "text": "프리볼 받았어요!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "free_ball__seal__2.mp3",
+     "text": "프리볼이다, 아무 데나!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "free_ball",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "free_ball__turtle__1.mp3",
+     "text": "프리볼 받았어요!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "free_ball__turtle__2.mp3",
+     "text": "프리볼이다, 아무 데나!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "free_ball",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "free_ball__octopus__1.mp3",
+     "text": "프리볼 받았어요!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "free_ball__octopus__2.mp3",
+     "text": "프리볼이다, 아무 데나!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "free_ball",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "free_ball__dolphin__1.mp3",
+     "text": "프리볼 받았어요!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "free_ball__dolphin__2.mp3",
+     "text": "프리볼이다, 아무 데나!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "free_ball",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "free_ball__crab__1.mp3",
+     "text": "프리볼 받았어요!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "free_ball__crab__2.mp3",
+     "text": "프리볼이다, 아무 데나!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "free_ball",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "free_ball__seahorse__1.mp3",
+     "text": "프리볼 받았어요!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "free_ball__seahorse__2.mp3",
+     "text": "프리볼이다, 아무 데나!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "free_ball",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "free_ball__whale__1.mp3",
+     "text": "프리볼 받았어요!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "free_ball__whale__2.mp3",
+     "text": "프리볼이다, 아무 데나!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "miss",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "miss__penguin__1.mp3",
+     "text": "아깝다!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "miss__penguin__2.mp3",
+     "text": "에이, 아깝다!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "miss",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "miss__seal__1.mp3",
+     "text": "아깝다!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "miss__seal__2.mp3",
+     "text": "에이, 아깝다!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "miss",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "miss__turtle__1.mp3",
+     "text": "아깝다!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "miss__turtle__2.mp3",
+     "text": "에이, 아깝다!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "miss",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "miss__octopus__1.mp3",
+     "text": "아깝다!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "miss__octopus__2.mp3",
+     "text": "에이, 아깝다!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "miss",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "miss__dolphin__1.mp3",
+     "text": "아깝다!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "miss__dolphin__2.mp3",
+     "text": "에이, 아깝다!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "miss",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "miss__crab__1.mp3",
+     "text": "아깝다!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "miss__crab__2.mp3",
+     "text": "에이, 아깝다!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "miss",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "miss__seahorse__1.mp3",
+     "text": "아깝다!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "miss__seahorse__2.mp3",
+     "text": "에이, 아깝다!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "miss",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "miss__whale__1.mp3",
+     "text": "아깝다!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "miss__whale__2.mp3",
+     "text": "에이, 아깝다!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "eight_ready",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "eight_ready__penguin__1.mp3",
+     "text": "이제 8번만 남았어!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "eight_ready__penguin__2.mp3",
+     "text": "8번만 넣으면 돼!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "eight_ready",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "eight_ready__seal__1.mp3",
+     "text": "이제 8번만 남았어!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "eight_ready__seal__2.mp3",
+     "text": "8번만 넣으면 돼!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "eight_ready",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "eight_ready__turtle__1.mp3",
+     "text": "이제 8번만 남았어!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "eight_ready__turtle__2.mp3",
+     "text": "8번만 넣으면 돼!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "eight_ready",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "eight_ready__octopus__1.mp3",
+     "text": "이제 8번만 남았어!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "eight_ready__octopus__2.mp3",
+     "text": "8번만 넣으면 돼!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "eight_ready",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "eight_ready__dolphin__1.mp3",
+     "text": "이제 8번만 남았어!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "eight_ready__dolphin__2.mp3",
+     "text": "8번만 넣으면 돼!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "eight_ready",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "eight_ready__crab__1.mp3",
+     "text": "이제 8번만 남았어!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "eight_ready__crab__2.mp3",
+     "text": "8번만 넣으면 돼!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "eight_ready",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "eight_ready__seahorse__1.mp3",
+     "text": "이제 8번만 남았어!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "eight_ready__seahorse__2.mp3",
+     "text": "8번만 넣으면 돼!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "eight_ready",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "eight_ready__whale__1.mp3",
+     "text": "이제 8번만 남았어!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "eight_ready__whale__2.mp3",
+     "text": "8번만 넣으면 돼!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "early8",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "early8__penguin__1.mp3",
+     "text": "앗, 8번이 먼저 들어갔어…",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "early8__penguin__2.mp3",
+     "text": "으앙, 8번이 먼저…",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "early8",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "early8__seal__1.mp3",
+     "text": "앗, 8번이 먼저 들어갔어…",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "early8__seal__2.mp3",
+     "text": "으앙, 8번이 먼저…",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "early8",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "early8__turtle__1.mp3",
+     "text": "앗, 8번이 먼저 들어갔어…",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "early8__turtle__2.mp3",
+     "text": "으앙, 8번이 먼저…",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "early8",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "early8__octopus__1.mp3",
+     "text": "앗, 8번이 먼저 들어갔어…",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "early8__octopus__2.mp3",
+     "text": "으앙, 8번이 먼저…",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "early8",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "early8__dolphin__1.mp3",
+     "text": "앗, 8번이 먼저 들어갔어…",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "early8__dolphin__2.mp3",
+     "text": "으앙, 8번이 먼저…",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "early8",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "early8__crab__1.mp3",
+     "text": "앗, 8번이 먼저 들어갔어…",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "early8__crab__2.mp3",
+     "text": "으앙, 8번이 먼저…",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "early8",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "early8__seahorse__1.mp3",
+     "text": "앗, 8번이 먼저 들어갔어…",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "early8__seahorse__2.mp3",
+     "text": "으앙, 8번이 먼저…",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "early8",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "early8__whale__1.mp3",
+     "text": "앗, 8번이 먼저 들어갔어…",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "early8__whale__2.mp3",
+     "text": "으앙, 8번이 먼저…",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_win",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "hole_win__penguin__1.mp3",
+     "text": "8번 볼! 이겼다!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "hole_win__penguin__2.mp3",
+     "text": "8번 볼! 내가 이겼어!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_win",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "hole_win__seal__1.mp3",
+     "text": "8번 볼! 이겼다!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "hole_win__seal__2.mp3",
+     "text": "8번 볼! 내가 이겼어!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_win",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "hole_win__turtle__1.mp3",
+     "text": "8번 볼! 이겼다!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "hole_win__turtle__2.mp3",
+     "text": "8번 볼! 내가 이겼어!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_win",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "hole_win__octopus__1.mp3",
+     "text": "8번 볼! 이겼다!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "hole_win__octopus__2.mp3",
+     "text": "8번 볼! 내가 이겼어!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_win",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "hole_win__dolphin__1.mp3",
+     "text": "8번 볼! 이겼다!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "hole_win__dolphin__2.mp3",
+     "text": "8번 볼! 내가 이겼어!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_win",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "hole_win__crab__1.mp3",
+     "text": "8번 볼! 이겼다!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "hole_win__crab__2.mp3",
+     "text": "8번 볼! 내가 이겼어!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_win",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "hole_win__seahorse__1.mp3",
+     "text": "8번 볼! 이겼다!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "hole_win__seahorse__2.mp3",
+     "text": "8번 볼! 내가 이겼어!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "hole_win",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "hole_win__whale__1.mp3",
+     "text": "8번 볼! 이겼다!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "hole_win__whale__2.mp3",
+     "text": "8번 볼! 내가 이겼어!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "run_out",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "run_out__penguin__1.mp3",
+     "text": "한 번에 다 넣었어!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "run_out__penguin__2.mp3",
+     "text": "와, 한 번에 끝냈다!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "run_out",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "run_out__seal__1.mp3",
+     "text": "한 번에 다 넣었어!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "run_out__seal__2.mp3",
+     "text": "와, 한 번에 끝냈다!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "run_out",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "run_out__turtle__1.mp3",
+     "text": "한 번에 다 넣었어!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "run_out__turtle__2.mp3",
+     "text": "와, 한 번에 끝냈다!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "run_out",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "run_out__octopus__1.mp3",
+     "text": "한 번에 다 넣었어!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "run_out__octopus__2.mp3",
+     "text": "와, 한 번에 끝냈다!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "run_out",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "run_out__dolphin__1.mp3",
+     "text": "한 번에 다 넣었어!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "run_out__dolphin__2.mp3",
+     "text": "와, 한 번에 끝냈다!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "run_out",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "run_out__crab__1.mp3",
+     "text": "한 번에 다 넣었어!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "run_out__crab__2.mp3",
+     "text": "와, 한 번에 끝냈다!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "run_out",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "run_out__seahorse__1.mp3",
+     "text": "한 번에 다 넣었어!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "run_out__seahorse__2.mp3",
+     "text": "와, 한 번에 끝냈다!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "run_out",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "run_out__whale__1.mp3",
+     "text": "한 번에 다 넣었어!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "run_out__whale__2.mp3",
+     "text": "와, 한 번에 끝냈다!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "turn",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "turn__penguin__1.mp3",
+     "text": "내 차례!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "turn__penguin__2.mp3",
+     "text": "이제 내가 칠게!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "turn",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "turn__seal__1.mp3",
+     "text": "내 차례!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "turn__seal__2.mp3",
+     "text": "이제 내가 칠게!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "turn",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "turn__turtle__1.mp3",
+     "text": "내 차례!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "turn__turtle__2.mp3",
+     "text": "이제 내가 칠게!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "turn",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "turn__octopus__1.mp3",
+     "text": "내 차례!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "turn__octopus__2.mp3",
+     "text": "이제 내가 칠게!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "turn",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "turn__dolphin__1.mp3",
+     "text": "내 차례!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "turn__dolphin__2.mp3",
+     "text": "이제 내가 칠게!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "turn",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "turn__crab__1.mp3",
+     "text": "내 차례!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "turn__crab__2.mp3",
+     "text": "이제 내가 칠게!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "turn",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "turn__seahorse__1.mp3",
+     "text": "내 차례!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "turn__seahorse__2.mp3",
+     "text": "이제 내가 칠게!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "turn",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "turn__whale__1.mp3",
+     "text": "내 차례!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "turn__whale__2.mp3",
+     "text": "이제 내가 칠게!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "champion",
+   "hand": "",
+   "char": "penguin",
+   "files": [
+    {
+     "file": "champion__penguin__1.mp3",
+     "text": "내가 우승이야! 펭귄 만세!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    },
+    {
+     "file": "champion__penguin__2.mp3",
+     "text": "축하해요! 펭귄 가 우승이에요!",
+     "voice_id": "vJ170fCwESgE1tjW39So",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "champion",
+   "hand": "",
+   "char": "seal",
+   "files": [
+    {
+     "file": "champion__seal__1.mp3",
+     "text": "내가 우승이야! 물개 만세!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    },
+    {
+     "file": "champion__seal__2.mp3",
+     "text": "축하해요! 물개 가 우승이에요!",
+     "voice_id": "ZZ4xhVcc83kZBfNIlIIz",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "champion",
+   "hand": "",
+   "char": "turtle",
+   "files": [
+    {
+     "file": "champion__turtle__1.mp3",
+     "text": "내가 우승이야! 거북이 만세!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    },
+    {
+     "file": "champion__turtle__2.mp3",
+     "text": "축하해요! 거북이 가 우승이에요!",
+     "voice_id": "5ON5Fnz24cnOozEQfGAm",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "champion",
+   "hand": "",
+   "char": "octopus",
+   "files": [
+    {
+     "file": "champion__octopus__1.mp3",
+     "text": "내가 우승이야! 문어 만세!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    },
+    {
+     "file": "champion__octopus__2.mp3",
+     "text": "축하해요! 문어 가 우승이에요!",
+     "voice_id": "o2pS1Iido98yuDF3M9ij",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "champion",
+   "hand": "",
+   "char": "dolphin",
+   "files": [
+    {
+     "file": "champion__dolphin__1.mp3",
+     "text": "내가 우승이야! 돌고래 만세!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    },
+    {
+     "file": "champion__dolphin__2.mp3",
+     "text": "축하해요! 돌고래 가 우승이에요!",
+     "voice_id": "nMMuB1GJKX8pVED6FALk",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "champion",
+   "hand": "",
+   "char": "crab",
+   "files": [
+    {
+     "file": "champion__crab__1.mp3",
+     "text": "내가 우승이야! 꽃게 만세!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    },
+    {
+     "file": "champion__crab__2.mp3",
+     "text": "축하해요! 꽃게 가 우승이에요!",
+     "voice_id": "wMrz30qBeYiSkAtnZGtn",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "champion",
+   "hand": "",
+   "char": "seahorse",
+   "files": [
+    {
+     "file": "champion__seahorse__1.mp3",
+     "text": "내가 우승이야! 해마 만세!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    },
+    {
+     "file": "champion__seahorse__2.mp3",
+     "text": "축하해요! 해마 가 우승이에요!",
+     "voice_id": "ETPP7D0aZVdEj12Aa7ho",
+     "dry": false
+    }
+   ]
+  },
+  {
+   "when": "champion",
+   "hand": "",
+   "char": "whale",
+   "files": [
+    {
+     "file": "champion__whale__1.mp3",
+     "text": "내가 우승이야! 아기고래 만세!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    },
+    {
+     "file": "champion__whale__2.mp3",
+     "text": "축하해요! 아기고래 가 우승이에요!",
+     "voice_id": "O2KReOFLpoR65nz6C9Se",
+     "dry": false
+    }
+   ]
+  }
+ ]
+}

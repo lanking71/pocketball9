@@ -14,7 +14,7 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
 - 매트에 당구대와 공 15개(그림)를 그리고, 볼트래커의 **멈춘 자리**가 어느 공 위인지로 판정해요. 공이 굴러가는 걸 계산하지 않아요.
 - **사용자 규칙** (PLAN 6번 맨 위, 블로그보다 우선): ① 1~7 색깔공 / 8 까만 공 / 9~15 띠공 ② 1~4명 각자 ③ 처음 넣은 공 종류가 내 종류, 이후 내 종류를 넣을 때만 계속 침
   ④ 같은 종류 여럿이면 7개를 나눠 넣음 ⑤ **8번을 넣는 사람이 홀 승자**, 8번은 내 종류 7개가 (누가 넣었든) 다 들어간 사람만 ⑥ 한 게임 9홀 고정.
-- **단계 하나씩만** 해요 (PLAN 11번 표). 지금 **단계 6 끝**: `PoolTable`(당구대 계산), `EightBallRules`(한 홀의 규칙: 종류·차례·파울·프리볼·8번·탈락), `PoolMatch`(9홀 점수·윈너 브레이크),
+- **단계 하나씩만** 해요 (PLAN 11번 표). 지금 **단계 7 끝**: `PoolTable`(당구대 계산), `EightBallRules`(한 홀의 규칙: 종류·차례·파울·프리볼·8번·탈락), `PoolMatch`(9홀 점수·윈너 브레이크),
   `PocketballGame`(그리기·연출·규칙 결과를 글자로), 모니터 사람 칸·스코어카드, 터치 메뉴 1~4명·그만두기. 
   게임 설정 4개(`PocketSettings`: 난이도·초보 모드·연속 제한·프리볼 방식)는 `SettingsStore` [pocketball] 에 저장하고, F2 설정 화면(main.gd 가 만들어진 메뉴에 칸을 끼움, scripts/core 는 안 고침)과 터치 "🎱 게임 설정"(`GameSettingsPanel`)이 같은 값을 바꿔요. 난이도를 홀 도중에 바꾸면 다음 홀부터. 
   **바다 친구 8마리**(penguin seal turtle octopus dolphin crab seahorse whale)는 다트 폴더에서 가져왔어요 (볼링과 그림이 똑같아요): `assets/characters/`(보통·_happy·_sad 3장씩, `src/` SVG),
@@ -23,12 +23,15 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
   처음 메뉴 → `PocketballGame.start_game(친구 id 목록)` → 모니터 글자에 캐릭터 이름·그림. "그만두기" = 처음 메뉴. 매트에는 캐릭터를 그리지 않아요. 
   **연출(단계 6)**: 공 번호는 가운데 작은 흰 동그라미 + 어두운 숫자(`number_layout`). 매트: 브레이크 흰 물결·포켓 번쩍·파울 X·미스 점 흔들림·종류 반짝·8번 승리 테두리 깜빡(`_add_fx`, 흰색·글자 없음).
   모니터: `MonitorFx`(큰 글씨·표정·폭죽·공 날아가기, 줄 서서 하나씩). 게임은 `effect(kind, data)` 신호로 알리고, `RUN_OUT`/`BREAK_AND_RUN` 은 `EightBallRules` 가 판정해요.
-  소리 자리는 `play_sfx("break"|"pocket"|"foul"|"miss"|"group"|"win")` → `sfx_requested` 신호 (단계 7 에서 연결). 다음은 단계 7(소리·멘트).
+  소리 자리는 `play_sfx("break"|"pocket"|"foul"|"miss"|"group"|"win")` → `sfx_requested` 신호 (단계 7 에서 연결). 
+  **소리(단계 7)**: 효과음 8개(`assets/sounds/` break pocket foul miss group win runout champion, ElevenLabs 후보 3개 중 `tools/pick_sfx.py` 가 수치로 고름, 크기는 `sfx_gain.json`)와
+  바다 친구 멘트 224개(`assets/voices/`, `tools/voice_lines.csv` 의 14사건 × 8마리 × 2줄)는 `PocketAudio`(scripts/game)가 내요. 효과음 먼저, 멘트는 줄 서서 하나씩(겹치지 않음).
+  게임은 `sfx_requested` / `voice_requested` 신호만 보내요. 멘트는 F2 "AI 음성"이 켜져 있을 때만. `launcher/voice_start.mp3` = 돌고래 목소리 "포켓볼 퍼팅!". 다음은 단계 8(런처 파일·내보내기).
 - ⚠ **매트 글자 없음 규칙의 예외: 당구공 번호 숫자**(공 가운데 큰 흰 숫자)는 매트에 그려요. 다트판 숫자와 같은 예외예요. 그 밖의 글자는 모니터에만.
 - 그리는 곳과 판정하는 곳은 같은 `PoolTable` 을 써요. 규칙 계산은 그림 없는 순수 클래스에 두고 테스트해요.
 - HOLE_IN 은 `main.gd` 까지 "홀컵 자리에 멈춤" 으로만 넘어와요. 그래서 `PocketballGame` 이 멈춘 자리가 `mapping.holes` 의 홀컵 안인지 봐서 "파울 (홀컵)" 으로 처리해요.
 - 게임이 공 자리를 `mock_balls.json` (SettingsStore 폴더)에 저장하고, 가짜 볼트래커(`b1`~`b15`, `break`, `miss`, `out`, `lost`, `hole`)가 읽어요. 판정에는 안 써요.
-- 캐릭터(바다 친구 8마리)는 단계 5, 소리·멘트는 단계 7, 런처 파일·내보내기는 단계 8.
+- 캐릭터(바다 친구 8마리)는 단계 5, 런처 파일·내보내기는 단계 8.
 - `scripts/main.gd` 의 `GAME` 한 줄이 이 게임이에요. 게임에 `balls_bbcode()` 가 있으면 모니터에 남은 공 줄을 보여 줘요.
 
 ## 3. 폴더 지도

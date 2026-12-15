@@ -16,7 +16,7 @@
   python tools/make_voices.py --force        이미 있어도 모두 다시 만들기 (크레딧을 써요!)
   python tools/make_voices.py --launcher-start   런처용 "<게임 이름> 시작!" 한 줄(launcher/voice_start.mp3)만 만들기
 
-런처용 한 줄: 만들기를 돌리면 끝에 launcher/game.json 의 name 으로 "<게임 이름> 시작!" 을 launcher/voice_start.mp3 로도 만들어요.
+런처용 한 줄: 만들기를 돌리면 끝에 launcher/game.json 의 name 으로 "<게임 이름>!" 을 launcher/voice_start.mp3 로도 만들어요.
 키(.env)가 없으면 "키가 없어서 건너뜀" 이라고만 알려 주고 넘어가요.
 
 API 키는 프로젝트 폴더의 .env 파일 한 줄로만 읽어요:   ELEVENLABS_API_KEY=여기에_키
@@ -53,8 +53,13 @@ OUTPUT_FORMAT = "mp3_44100_128"
 
 # 한글 "언제" → 영어 이름표. 게임에 필요한 때를 여기에 더해요.
 WHEN_NAMES = {
-    "게임시작": "start", "내차례": "turn", "성공": "hit", "실패": "miss", "우승": "win",
+    "게임시작": "start", "내차례": "turn", "성공": "hit", "실패": "miss",
+    # 포켓볼 퍼팅 (게임이 부르는 이름: scripts/game/pocket_audio.gd)
+    "브레이크": "break", "색깔공": "group_solid", "띠공": "group_stripe", "넣음": "pocket", "연속": "combo",
+    "파울": "foul", "프리볼": "free_ball", "미스": "miss", "8번준비": "eight_ready", "8번일찍": "early8",
+    "홀승리": "hole_win", "런아웃": "run_out", "우승": "champion",
 }
+LAUNCHER_VOICE = "돌고래"  # 런처 "포켓볼 퍼팅!" 은 밝은 바다 친구 목소리로
 
 
 class VoiceError(Exception):
@@ -253,7 +258,7 @@ def write_manifest(items, results):
 # ---------------------------------------------------------------- 런처용 "시작!" 한 줄
 
 def make_launcher_start(key, force=False):
-    """launcher/game.json 의 name 으로 "<게임 이름> 시작!" 을 launcher/voice_start.mp3 로 만들어요.
+    """launcher/game.json 의 name 으로 "<게임 이름>!" 을 launcher/voice_start.mp3 로 만들어요.
     키가 없으면 건너뛰어요. 돌려주는 값: 0 = 잘 됐거나 건너뜀, 1 = 실패"""
     if not key:
         print("런처 시작 목소리: 키가 없어서 건너뜀")
@@ -267,7 +272,7 @@ def make_launcher_start(key, force=False):
     if not name:
         print("런처 시작 목소리: game.json 에 name 이 없어서 건너뜀")
         return 0
-    text = "%s 시작!" % name
+    text = "%s!" % name
     old = ""
     if os.path.exists(START_TEXT_FILE):
         with open(START_TEXT_FILE, encoding="utf-8") as f:
@@ -276,7 +281,8 @@ def make_launcher_start(key, force=False):
         print("런처 시작 목소리: 이미 있어요 (\"%s\")" % text)
         return 0
     try:
-        voice_id = load_config()["전체"][1]
+        cfg = load_config()
+        voice_id = cfg.get(LAUNCHER_VOICE, cfg["전체"])[1]
         audio = synthesize(key, voice_id, text)
     except VoiceError as err:
         print("런처 시작 목소리 실패:", err)

@@ -10,6 +10,8 @@ signal monitor_changed(text: String)
 signal effect(kind: String, data: Dictionary)
 ## 소리를 내 달라고 알려요. 소리는 단계 7 에서 연결해요 (지금은 아무도 안 들어요).
 signal sfx_requested(sfx_name: String)
+## 캐릭터 멘트를 해 달라고 알려요 (when: break group_solid group_stripe pocket combo foul free_ball miss eight_ready early8 hole_win run_out champion turn)
+signal voice_requested(when: String, player: int)
 
 ## 진짜 당구공 색 (1~7, 8). 9~15 는 1~7 과 같은 색 + 흰 띠.
 const BALL_COLORS := {
@@ -75,6 +77,8 @@ var _phase_tween: Tween
 var _mat_seen := Vector2.ZERO
 var _pulse := 0.0
 var _x_ball := 0
+## 방금 친 사람 (규칙이 차례를 넘기기 전에 기억해 둬요)
+var _shooter := 0
 ## 매트 연출 목록 (흰 물결, 번쩍, X, 반짝, 테두리 깜빡). t 가 0보다 작으면 아직 시작 전 (기다리는 중)
 var _fx: Array[Dictionary] = []
 
@@ -221,6 +225,7 @@ func ball_stopped(_point: Vector2, mm: Vector2) -> Dictionary:
 	if phase != "PLAY":
 		return {"text": "", "hit": false}
 	_snap_animations()
+	_shooter = rules.current
 	last_stop = mm
 	queue_redraw()
 	var kind := "HOLE" if _in_hole(mm) else ""
@@ -252,6 +257,7 @@ func ball_lost() -> Dictionary:
 	if phase != "PLAY":
 		return {"text": "", "hit": false}
 	_snap_animations()
+	_shooter = rules.current
 	var events := rules.shot(0, "LOST")
 	return _finish_events(events, false)
 
@@ -328,6 +334,7 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 func _emit_effects(events: Array, broke: bool) -> void:
 	var win_kind := ""
 	var eight_in := false
+	var free_next := -1
 	for e in events:
 		if e["type"] == "RUN_OUT":
 			win_kind = "RUN_OUT"
@@ -335,12 +342,15 @@ func _emit_effects(events: Array, broke: bool) -> void:
 			win_kind = "BREAK_RUN"
 		elif e["type"] == "POCKET" and e["ball"] == 8:
 			eight_in = true
+		elif e["type"] == "FREE_BALL":
+			free_next = e["player"]
+	var pocket_voiced := false
+	var miss_player := -1
+	var voiced_other := false
 	if broke:
 		play_sfx("break")
-	var free_next := -1
-	for e in events:
-		if e["type"] == "FREE_BALL":
-			free_next = e["player"]
+		voice_requested.emit("break", _shooter)
+		pocket_voiced = true  # 브레이크 때는 "들어갔다" 멘트를 따로 안 해요
 	for e in events:
 		var p: int = e.get("player", 0)
 		match e["type"]:
@@ -348,28 +358,60 @@ func _emit_effects(events: Array, broke: bool) -> void:
 				effect.emit("GROUP", {"player": p, "group": e["group_set"]})
 				_add_fx("sparkle", Vector2.ZERO, 1.0, 0.0, {"group": e["group_set"]})
 				play_sfx("group")
+				voice_requested.emit("group_stripe" if e["group_set"] == "STRIPE" else "group_solid", p)
+				voiced_other = true
 			"POCKET":
 				if e["ball"] != 8:
-					effect.emit("POCKET", {"player": p, "ball": e["ball"], "streak": e.get("streak", 0)})
+					var streak: int = e.get("streak", 0)
+					effect.emit("POCKET", {"player": p, "ball": e["ball"], "streak": streak})
 					play_sfx("pocket")
+					if not pocket_voiced and not voiced_other:
+						pocket_voiced = true
+						voice_requested.emit("combo" if streak >= 2 else "pocket", p)
+					if rules.can_hit_eight(p) and winner_of(events) < 0 and not rules.eliminated[p]:
+						voice_requested.emit("eight_ready", p)
+						voiced_other = true
 			"FOUL":
 				if last_stop != Vector2.INF:
 					_add_fx("xmark", last_stop, 0.8)
 				play_sfx("foul")
 				if e["kind"] != "EARLY_EIGHT":  # 8번 일찍은 아래 ELIMINATED 에서 따로 보여 줘요
 					effect.emit("FOUL", {"player": p, "kind": e["kind"], "next": free_next})
+					voice_requested.emit("foul", p)
+					voiced_other = true
+					if free_next >= 0:
+						voice_requested.emit("free_ball", free_next)
 			"MISS":
 				_add_fx("wobble", last_stop, 0.6)
 				play_sfx("miss")
 				effect.emit("MISS", {"player": p})
+				voice_requested.emit("miss", p)
+				miss_player = p
 			"ELIMINATED":
 				effect.emit("EARLY8", {"player": p, "break": e.get("reason", "") == "BREAK_EIGHT"})
+				voice_requested.emit("early8", p)
+			"TURN":
+				if miss_player >= 0 and e["player"] != miss_player and winner_of(events) < 0:
+					voice_requested.emit("turn", e["player"])
 			"HOLE_WIN":
 				var kind := win_kind if win_kind != "" else ("EIGHT_BALL" if eight_in else "LAST")
 				effect.emit(kind, {"player": p})
-				play_sfx("win")
+				if kind == "RUN_OUT" or kind == "BREAK_RUN":
+					play_sfx("runout")
+					voice_requested.emit("run_out", p)
+				else:
+					play_sfx("win")
+					voice_requested.emit("hole_win", p)
 				if eight_in:
 					_add_fx("border", Vector2.ZERO, 1.5, 0.5)
+
+
+## 이 결과에 홀 승리가 들어 있으면 이긴 사람, 아니면 -1
+func winner_of(events: Array) -> int:
+	for e in events:
+		if e["type"] == "HOLE_WIN":
+			return e["player"]
+	return -1
 
 
 func _foul_text(kind: String) -> String:
@@ -410,7 +452,9 @@ func _after_scorecard() -> void:
 		phase = "DONE"
 		var winners: Array = game_match.winners()
 		effect.emit("CHAMPION", {"winners": winners})
-		play_sfx("win")
+		play_sfx("champion")
+		if not winners.is_empty():
+			voice_requested.emit("champion", winners[0])
 	else:
 		game_match.next_hole()
 		phase = "PLAY"

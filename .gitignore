@@ -27,3 +27,4 @@ __pycache__/
 
 # Claude Code 개인 설정 (내 컴퓨터에만)
 .claude/settings.local.json
+assets/sounds/candidates/
