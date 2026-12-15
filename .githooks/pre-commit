@@ -1,0 +1,20 @@
+#!/bin/sh
+# 커밋하기 전에 자동으로 도는 검사예요. 실패하면 커밋이 멈춰요.
+# 켜는 법(한 번만): tools/install_hooks.bat 더블클릭
+
+# 1) 비밀 키 파일은 절대 올리지 않아요
+if git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env($|\.)' >/dev/null; then
+	echo "커밋을 멈췄어요: .env (비밀 키) 파일이 들어 있어요."
+	exit 1
+fi
+
+# 2) 자동 테스트
+cd "$(git rev-parse --show-toplevel)" || exit 1
+for py in python python3 py; do
+	if "$py" -c "" >/dev/null 2>&1; then
+		"$py" tools/run_tests.py || { echo "커밋을 멈췄어요: 테스트가 실패했어요."; exit 1; }
+		exit 0
+	fi
+done
+echo "커밋을 멈췄어요: 파이썬을 못 찾았어요. 파이썬을 설치해 주세요."
+exit 1

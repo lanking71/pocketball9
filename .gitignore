@@ -1,0 +1,29 @@
+# Godot 4 가 자동으로 만드는 임시 폴더 (올리지 않아요)
+.godot/
+/android/
+
+# 내보내기(빌드) 결과물
+*.exe
+*.pck
+export/
+
+# 운영체제가 만드는 파일
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 내 컴퓨터에만 있는 플러그인 (저장소에는 올리지 않아요)
+addons/godot_ai/
+
+# 파이썬 임시 파일
+__pycache__/
+
+# 비밀 키 (ElevenLabs API 키 등). 절대 올리지 않아요!
+.env
+.env.*
+
+# 현장 설정 폴더 (exe 옆 settings/). 설정이 들어 있으니 올리지 않아요
+/settings/
+
+# Claude Code 개인 설정 (내 컴퓨터에만)
+.claude/settings.local.json

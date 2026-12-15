@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "target_voice_db": -20.0,
+ "sfx_offset_db": -3.0,
+ "voice_gain_db": 0.0,
+ "sfx": {
+  "flip": -2.8,
+  "turn": -4.5,
+  "miss": -12.2,
+  "win": -7.6,
+  "select": -8.6,
+  "cancel": -0.6,
+  "start": -11.3
+ },
+ "measured": {
+  "sfx": {
+   "flip": -20.2,
+   "turn": -18.5,
+   "miss": -10.8,
+   "win": -15.4,
+   "select": -14.4,
+   "cancel": -22.4,
+   "start": -11.7
+  }
+ }
+}
