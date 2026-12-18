@@ -126,13 +126,12 @@ func _run() -> void:
 	game.voice_requested.connect(func(when, player): voices.append([when, player]))
 	game.sfx_requested.connect(func(sfx_name): sfxs.append(sfx_name))
 	var map: MatMapping = main.tracker_client.mapping
-	game.forced_break = [3]
-	main.input_source.report_ball_stop(map.mm_to_pixel(game.balls[1]), "시험")
+	main.input_source.report_ball_stop(map.mm_to_pixel(game.balls[3]), "시험")  # 첫 공도 보통 공
 	await create_timer(0.1).timeout
 	var whens: Array = voices.map(func(v): return v[0])
-	check(whens.has("break") and whens.has("group_solid"), "브레이크 → break·group_solid 멘트 (%s)" % str(whens))
-	check(voices[0] == ["break", 0], "브레이크 멘트는 브레이크한 사람(0번)이 해요")
-	check(sfxs.has("break") and sfxs.has("group"), "효과음 break·group")
+	check(whens.has("group_solid") and not whens.has("break"), "첫 공 → group_solid 멘트, 브레이크 멘트는 안 나요 (%s)" % str(whens))
+	check(voices.has(["group_solid", 0]), "종류 멘트는 친 사람(0번)이 해요")
+	check(sfxs.has("pocket") and sfxs.has("group") and not sfxs.has("break"), "효과음 pocket·group (break 는 안 나요)")
 	voices.clear()
 	main.input_source.report_ball_stop(map.mm_to_pixel(Vector2(100, 100)), "시험")  # 밖 = 파울
 	await create_timer(0.1).timeout

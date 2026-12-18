@@ -1,6 +1,6 @@
 class_name PoolMatch
 extends RefCounted
-## 한 게임 = 9홀(랙) 고정. 홀 승자 +1점, 다음 홀 브레이크 = 지난 홀 승자 (윈너 브레이크).
+## 한 게임 = 9홀(랙) 고정. 홀 승자 +1점, 다음 홀은 지난 홀 승자가 먼저 쳐요.
 ## 한 홀 안의 규칙은 rules (EightBallRules) 가 해요.
 
 const HOLES := 9
@@ -16,8 +16,8 @@ var hole_winners: Array[int] = []
 ## 혼자 칠 때 지금까지 끝낸 홀들의 타수 합
 var solo_total_shots := 0
 var finished := false
-## 이번 홀 브레이크하는 사람
-var breaker := 0
+## 이번 홀 먼저 치는 사람 (첫 홀은 0번, 그다음은 지난 홀 승자)
+var starter := 0
 
 
 func _init(count: int = 2, beginner := false) -> void:
@@ -33,7 +33,7 @@ func start(count: int, beginner := false) -> void:
 	hole_winners.clear()
 	solo_total_shots = 0
 	finished = false
-	breaker = 0
+	starter = 0
 	rules.beginner_mode = beginner
 	rules.start_hole(0, player_count)
 
@@ -45,7 +45,7 @@ func finish_hole(winner: int) -> void:
 		solo_total_shots += rules.shots[0]
 	elif winner >= 0:
 		scores[winner] += 1
-		breaker = winner
+		starter = winner
 	if hole >= HOLES:
 		finished = true
 
@@ -55,7 +55,7 @@ func next_hole() -> void:
 	if finished:
 		return
 	hole += 1
-	rules.start_hole(breaker, player_count)
+	rules.start_hole(starter, player_count)
 
 
 ## 우승한 사람들 (같으면 공동 우승). 혼자 칠 때는 [0].

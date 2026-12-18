@@ -74,10 +74,11 @@ func _ready() -> void:
 	# 하네스 연출(결과 카드 등)이 바다 친구 그림을 쓰게 끼워요
 	ShowFace.drawer = func(canvas: CanvasItem, id: String, center: Vector2, r: float, pose: String, time: float, base: Transform2D, _tint: Color) -> void:
 		SeaFriends.draw(canvas, id if SeaFriends.IDS.has(id) else "penguin", center, r, "head" if pose == "sad" else pose, time, base)
+	_apply_default_mat_rotation()  # 매트 맞춤을 불러오기 전에 해요 (공용 파일에 옛 돌림 값이 적히지 않게)
 	_build_mat()
 	_build_monitor()
-	_apply_default_mat_rotation()
 	display.load_saved()
+	_sync_shared_mat()
 	settings_menu.setup(display)
 	settings_menu.voice_bank = voice_bank
 	settings_menu.applied.connect(_on_display_settings_applied)
@@ -108,6 +109,18 @@ func _apply_default_mat_rotation() -> void:
 		return
 	SettingsStore.set_values("display", {"mat_rotate_180": true})
 	SettingsStore.set_values(ROTATE_DEFAULT_SECTION, {ROTATE_DEFAULT_KEY: true})
+
+
+## 공용 매트 파일에서 값을 읽어 왔으면, "180° 돌림" 과 "그림 전체" 도 그 값에 맞춰요. (모서리와 짝이라서요)
+## 이 게임 settings 에도 똑같이 저장해 둬요.
+func _sync_shared_mat() -> void:
+	var mapping := tracker_client.mapping
+	if mapping.shared_applied:
+		display.mat_rotate_180 = mapping.rotate_180
+		display.mat_full_window = mapping.full_window
+		display.save()
+	else:
+		mapping.rotate_180 = display.mat_rotate_180
 
 
 func _exit_tree() -> void:
@@ -396,7 +409,7 @@ func _update_balls_label() -> void:
 	_sync_game_settings_ui()
 
 
-## F2 설정 화면에 게임 설정 4칸을 끼워요. (scripts/core 는 안 고치고, 만들어진 메뉴 안에 칸만 더해요)
+## F2 설정 화면에 게임 설정 5칸을 끼워요. (scripts/core 는 안 고치고, 만들어진 메뉴 안에 칸만 더해요)
 func _extend_settings_menu() -> void:
 	if not game.has_method("set_setting") or settings_menu._info_check == null:
 		return
@@ -410,8 +423,9 @@ func _extend_settings_menu() -> void:
 		"difficulty": ["난이도 (공 크기)", PocketSettings.DIFFICULTIES.map(func(d): return "%s (공 지름 %d mm)" % [d["name"], d["diameter"]])],
 		"beginner": ["초보 모드 (8번 일찍 = 파울만)", ["끔", "켬"]],
 		"streak": ["한 차례 최대 연속", PocketSettings.STREAKS.map(func(n): return "제한 없음" if n == 0 else "%d번" % n)],
-		"free_mode": ["프리볼 방식", PocketSettings.FREE_MODES]}
-	for key in PocketSettings.KEYS:
+		"free_mode": ["프리볼 방식", PocketSettings.FREE_MODES],
+		"number_dir": ["공 번호 방향 (매트 숫자만. 각도는 시계 방향)", PocketSettings.NUMBER_MODE_NAMES]}
+	for key in PocketSettings.F2_KEYS:
 		var choice := OptionButton.new()
 		for item in rows[key][1]:
 			choice.add_item(item)
@@ -630,6 +644,9 @@ func _on_calibration_finished() -> void:
 	input_source.accepting = true
 	game.visible = true
 	info_label.text = "매트 좌표를 저장했어요"
+	if tracker_client.mapping.shared_saved:
+		mat_view.show_notice("모든 게임에 같이 저장했어요")
+		info_label.text = "매트 좌표를 모든 게임에 같이 저장했어요"
 
 
 # ---------- 상태 글씨 ----------
@@ -680,7 +697,11 @@ func _reset_display_settings() -> void:
 
 func _on_display_settings_applied() -> void:
 	display.save()
+	var mapping := tracker_client.mapping
+	var options_changed := mapping.rotate_180 != display.mat_rotate_180 or mapping.full_window != display.mat_full_window
 	_apply_window_mode()
+	if options_changed:
+		mapping.save_shared_options()  # 돌림·그림 전체를 바꿨으면 공용 파일에도 같이 써요
 	info_label.text = "화면 설정을 저장했어요 (F2: 화면 설정)"
 
 
@@ -692,6 +713,7 @@ func _apply_window_mode() -> void:
 	mat_window.apply_mode(display.test_mode, fixed.mat_screen, two_screens)
 	mat_window.set_rotated(display.mat_rotate_180)
 	live_table.rotated = display.mat_rotate_180
+	tracker_client.mapping.rotate_180 = display.mat_rotate_180  # 모서리를 저장할 때 같이 써요
 	var full_changed: bool = _full_window_applied != -1 and _full_window_applied != int(display.mat_full_window)
 	tracker_client.mapping.set_full_window(display.mat_full_window, full_changed)
 	_full_window_applied = int(display.mat_full_window)

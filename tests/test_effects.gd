@@ -53,12 +53,13 @@ func _run() -> void:
 	check(not fx.busy(), "CLEAR 는 모두 지워요")
 	# 사건 → 등급 (하네스 ShowEffects 의 5등급)
 	var tiers := {"FOUL": "miss", "MISS": "miss", "EARLY8": "miss", "GROUP": "good", "START": "good",
-		"LAST": "great", "EIGHT_BALL": "legend", "RUN_OUT": "legend", "BREAK_RUN": "legend"}
+		"LAST": "great", "EIGHT_BALL": "legend", "RUN_OUT": "legend", "PERFECT": "legend"}
 	for kind in tiers:
 		check(fx.describe({"kind": kind, "data": {"player": 0}})["tier"] == tiers[kind], "%s 는 %s 등급" % [kind, tiers[kind]])
 	check(fx.describe({"kind": "POCKET", "data": {"player": 0, "ball": 3, "streak": 1}})["tier"] == "good", "공 1개 넣음 = good")
 	check(fx.describe({"kind": "POCKET", "data": {"player": 0, "ball": 3, "streak": 2}})["tier"] == "great", "2연속 = great")
-	check(fx.describe({"kind": "POCKET", "data": {"player": 0, "ball": 3, "streak": 1, "broke": true}})["tier"] == "great", "브레이크에서 넣음 = great")
+	check(fx.describe({"kind": "PERFECT", "data": {"player": 0}})["text"] == "PERFECT!", "PERFECT 큰 글씨")
+	check(not fx.describe({"kind": "START", "data": {"player": 0}})["sub"].contains("브레이크"), "시작 글에 브레이크 말이 없어요")
 	check(fx.describe({"kind": "POCKET", "data": {"player": 0, "ball": 3, "streak": 1}})["text"] == "3번 IN!", "3번 IN! 글자")
 	check(MonitorFx._has_batchim("펭귄") and not MonitorFx._has_batchim("문어"), "받침: 펭귄은 O, 문어는 X")
 
@@ -76,12 +77,10 @@ func _run() -> void:
 	game.effect.connect(func(kind, _data): seen.append(kind))
 	game.sfx_requested.connect(func(sfx_name): sounds.append(sfx_name))
 	var map: MatMapping = main.tracker_client.mapping
-	game.forced_break = [2]
-	var rack: Vector2 = game.balls[1]
-	main.input_source.report_ball_stop(map.mm_to_pixel(rack), "시험")
+	main.input_source.report_ball_stop(map.mm_to_pixel(game.balls[2]), "시험")
 	await create_timer(0.2).timeout
-	check(seen.has("GROUP") and seen.has("POCKET"), "브레이크로 들어가면 GROUP·POCKET 연출")
-	check(sounds.has("break") and sounds.has("pocket"), "소리 자리(play_sfx)로 break·pocket 이 나가요")
+	check(seen.has("GROUP") and seen.has("POCKET"), "첫 공이 들어가면 GROUP·POCKET 연출")
+	check(sounds.has("pocket") and not sounds.has("break"), "소리 자리(play_sfx)로 pocket 이 나가고 break 는 안 나가요")
 	seen.clear()
 	# 다른 종류(띠공)를 맞히면 파울
 	var stripe := 0

@@ -83,9 +83,8 @@ func _run() -> void:
 	await process_frame
 	game.start_game(["octopus", "dolphin"])
 	check(game.name_of(0) == "문어" and game.name_of(1) == "돌고래" and game.name_of(5) == "P6", "이름 (친구가 없는 자리는 P번호)")
-	game.forced_break = [9]
 	var rack: Dictionary = game.balls.duplicate()
-	var text: String = game.ball_stopped(Vector2.ZERO, Vector2(rack[1].x - 100.0, rack[1].y))["text"]
+	var text: String = game.ball_stopped(Vector2.ZERO, rack[9])["text"]
 	check(text.contains("문어 띠공!"), "종류 정해짐 글자: " + text)
 	var foul_target := 3
 	game._snap_animations()

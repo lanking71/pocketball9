@@ -26,49 +26,54 @@ func has_event(events: Array, type: String) -> bool:
 	return types(events).has(type)
 
 
-## 브레이크를 끝낸 상태 (아무것도 안 들어가고 차례만 넘어간 상태로 만들지 않게, 들어간 공을 정할 수 있어요)
-func broken_rules(count: int, pocketed: Array = [2]) -> EightBallRules:
+## 첫 공을 친 상태: 첫 사람이 공 하나(기본 2번)를 넣고 종류가 정해진 채 계속 치는 상태
+func first_done(count: int, ball: int = 2) -> EightBallRules:
 	var r := EightBallRules.new(count)
-	r.break_shot(true, pocketed)
+	r.shot(ball)
 	return r
 
 
 func _run() -> void:
-	# 브레이크: 2번(단색)·11번(띠) 순서로 → 브레이크한 사람 SOLID, 계속
+	# 첫 공도 보통 공: 2번(단색)이 들어가면 첫 사람이 SOLID, 계속
 	var r := EightBallRules.new(2)
-	var ev := r.break_shot(true, [2, 11])
-	check(r.groups[0] == "SOLID" and r.groups[1] == "NONE", "브레이크 첫 공 종류가 내 종류")
-	check(r.current == 0 and not r.on_table.has(2) and not r.on_table.has(11), "계속 치고 공은 빠져요")
-	check(types(ev) == ["POCKET", "POCKET", "GROUP_SET"], "브레이크 이벤트: " + str(types(ev)))
+	var ev := r.shot(2)
+	check(r.groups[0] == "SOLID" and r.groups[1] == "NONE", "첫 공: 처음 넣은 종류가 내 종류")
+	check(r.current == 0 and not r.on_table.has(2) and r.on_table.size() == 14, "계속 치고 공은 빠져요 (빈자리는 안 채워요)")
+	check(types(ev) == ["POCKET", "GROUP_SET"], "첫 공 이벤트: " + str(types(ev)))
 
-	# 브레이크에 아무것도 → 다음 사람, 둘 다 종류 없음
+	# 첫 공이 빈 곳 → 미스, 다음 사람, 둘 다 종류 없음 (프리볼 없음)
 	r = EightBallRules.new(2)
-	r.break_shot(true, [])
-	check(r.current == 1 and r.groups == ["NONE", "NONE"] and not r.free_ball, "안 들어가면 다음 사람 (프리볼 없음)")
-	# 일리걸 브레이크는 들어간 공이 있어도 무효
+	ev = r.shot(0)
+	check(r.current == 1 and r.groups == ["NONE", "NONE"] and not r.free_ball and has_event(ev, "MISS"), "첫 공 미스: 다음 사람 (프리볼 없음)")
+	check(r.on_table.size() == 15, "첫 공 미스: 공은 그대로 15개")
+	# 이미 들어간 공 자리 = 빈 곳과 같아요
+	r = first_done(2, 2)
+	ev = r.shot(2)
+	check(r.current == 1 and has_event(ev, "MISS") and r.on_table.size() == 14, "빈자리(이미 들어간 공) = 미스")
+	# 첫 공이 당구대 밖 → 파울 + 다음 사람 프리볼
 	r = EightBallRules.new(2)
-	r.break_shot(false, [3])
-	check(r.current == 1 and r.on_table.size() == 15, "일리걸 브레이크: 아무것도 안 들어감")
+	ev = r.shot(-1)
+	check(r.current == 1 and r.free_ball and has_event(ev, "FOUL"), "첫 공이 밖: 파울 + 프리볼")
 
-	# 브레이크에 8번 → 탈락, 8번 남음, 2명이면 상대 홀 승리
+	# 첫 공이 8번 → 8번 일찍 탈락 (예전 "브레이크 8번" 은 없어요), 2명이면 상대 홀 승리
 	r = EightBallRules.new(2)
-	ev = r.break_shot(true, [8])
-	check(r.eliminated[0] and r.winner == 1 and r.on_table.has(8), "브레이크 8번: 탈락, 상대 승리, 8번 남음")
-	check(has_event(ev, "RESPOT_EIGHT") and has_event(ev, "HOLE_WIN"), "8번 다시 놓기 이벤트")
+	ev = r.shot(8)
+	check(r.eliminated[0] and r.winner == 1 and r.on_table.has(8), "첫 공이 8번: 탈락, 상대 승리, 8번 남음")
+	check(has_event(ev, "ELIMINATED") and has_event(ev, "HOLE_WIN") and not has_event(ev, "RESPOT_EIGHT"), "8번 다시 놓기는 없어요")
 	# 3명이면 계속
 	r = EightBallRules.new(3)
-	r.break_shot(true, [8])
+	r.shot(8)
 	check(r.eliminated[0] and r.winner == -1 and r.current == 1, "3명: 한 명 탈락하고 계속")
 
 	# 종류 없는 사람이 12번 → STRIPE, 계속
 	r = EightBallRules.new(2)
-	r.break_shot(true, [])
+	r.shot(0)
 	ev = r.shot(12)
 	check(r.groups[1] == "STRIPE" and r.current == 1 and not r.on_table.has(12), "종류 없는 사람이 12번 → STRIPE, 계속")
 	check(has_event(ev, "GROUP_SET"), "GROUP_SET 이벤트")
 
 	# 내 종류 공 → 계속 / 다른 종류 → 파울 + 프리볼
-	r = broken_rules(2, [2])
+	r = first_done(2, 2)
 	r.shot(3)
 	check(r.current == 0 and r.on_table.size() == 13, "내 종류 → 계속")
 	ev = r.shot(10)
@@ -81,20 +86,20 @@ func _run() -> void:
 	check(r.current == 0 and not r.free_ball, "또 미스 → 차례 넘김, 프리볼 없음")
 
 	# 빈 곳 = 미스 (프리볼 없음) / 밖·LOST·홀컵 = 파울 + 프리볼
-	r = broken_rules(2)
+	r = first_done(2)
 	r.shot(0)
 	check(r.current == 1 and not r.free_ball, "빈 곳 = 미스, 프리볼 없음")
 	for kind in ["OUT", "LOST", "HOLE"]:
-		r = broken_rules(2)
+		r = first_done(2)
 		ev = r.shot(-1 if kind == "OUT" else 0, kind)
 		check(r.current == 1 and r.free_ball and has_event(ev, "FOUL"), "%s = 파울 + 프리볼" % kind)
-	r = broken_rules(2)
+	r = first_done(2)
 	r.shot(-1)
 	check(r.current == 1 and r.free_ball, "당구대 밖(-1)도 파울")
 
 	# 사용자 예시: A·B 둘 다 띠공, A 가 띠 6개, B 가 7개째 넣고 8번 → B 홀 승리
 	r = EightBallRules.new(2)
-	r.break_shot(true, [9])         # A = STRIPE
+	r.shot(9)                       # A = STRIPE
 	for n in [10, 11, 12, 13, 14]:
 		r.shot(n)                   # A 가 6개째까지
 	r.shot(0)                       # A 미스 → B
@@ -107,17 +112,17 @@ func _run() -> void:
 	check(r.winner == 1 and has_event(ev, "HOLE_WIN") and r.is_over(), "B 홀 승리")
 
 	# 띠 7개가 아직 남았는데 8번 → 8번 일찍 탈락 / 초보 모드면 파울만
-	r = broken_rules(2, [9])
+	r = first_done(2, 9)
 	ev = r.shot(8)
 	check(r.eliminated[0] and r.winner == 1 and r.on_table.has(8), "8번 일찍 → 탈락, 8번 그대로")
 	r = EightBallRules.new(2)
 	r.beginner_mode = true
-	r.break_shot(true, [9])
+	r.shot(9)
 	ev = r.shot(8)
 	check(not r.eliminated[0] and r.winner == -1 and r.current == 1 and r.free_ball and has_event(ev, "FOUL"), "초보 모드: 파울만")
 	# 프리볼로도 8번 일찍은 못 막아요
 	r = EightBallRules.new(3)
-	r.break_shot(true, [])
+	r.shot(0)  # P1 미스 → P2
 	r.shot(0)  # P2 미스 → P3
 	r.shot(-1)  # P3 파울 → P1 프리볼
 	check(r.current == 0 and r.free_ball, "P1 프리볼")
@@ -126,12 +131,12 @@ func _run() -> void:
 
 	# 종류 없는 사람: 8번 말고 다른 공이 있으면 8번은 일찍
 	r = EightBallRules.new(2)
-	r.break_shot(true, [])
+	r.shot(0)
 	check(not r.can_hit_eight(1) and r.playable_balls(1).size() == 14 and not r.playable_balls(1).has(8), "종류 없으면 8번 뺀 모든 공")
 
 	# 3명 중 2명 탈락 → 남은 1명 홀 승리, 탈락한 사람은 건너뜀
 	r = EightBallRules.new(3)
-	r.break_shot(true, [])          # P1 → P2
+	r.shot(0)                        # P1 미스 → P2
 	check(r.current == 1, "P2 차례")
 	r.shot(2)                        # P2 SOLID 계속
 	r.shot(8)                        # P2 8번 일찍 → 탈락 → P3
@@ -144,7 +149,7 @@ func _run() -> void:
 
 	# 1명: 타수 세기, 파울·미스도 1타, 차례 안 넘어감
 	r = EightBallRules.new(1)
-	r.break_shot(true, [3])
+	r.shot(3)
 	r.shot(0)
 	r.shot(-1)
 	r.shot(10)
@@ -152,38 +157,24 @@ func _run() -> void:
 	check(r.groups[0] == "SOLID", "혼자: 처음 넣은 공 종류")
 	ev = r.shot(10)
 	r = EightBallRules.new(1)
-	r.break_shot(true, [3])
+	r.shot(3)
 	ev = r.shot(8)
 	check(r.failed and has_event(ev, "HOLE_FAIL") and r.winner == -1, "혼자: 8번 일찍 = 홀 실패")
 
-	# 무작위 고정
-	r = EightBallRules.new(2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	r.eight_chance = 0.0
-	var ok_no_eight := true
-	for i in 200:
-		var list := r.roll_break(rng, range(1, 16))
-		ok_no_eight = ok_no_eight and not list.has(8) and list.size() <= 3
-	check(ok_no_eight, "8번 확률 0 이면 8번 안 들어가고 최대 3개")
-	r.eight_chance = 1.0
-	check(r.roll_break(rng, range(1, 16)).has(8), "8번 확률 1 이면 꼭 8번")
-	check(r.roll_break(rng, range(1, 16), false).is_empty(), "일리걸이면 아무것도 없음")
-
 	_option_tests()
 	_match_tests()
-	# RUN_OUT: 한 차례에 내 종류를 모두 넣고 8번까지
+	# RUN_OUT: 한 차례에 내 종류를 모두 넣고 8번까지 (홀 첫 공부터는 아니에요)
 	r = EightBallRules.new(2)
-	r.break_shot(true, [])          # 아무것도 안 들어감 → P2 차례
+	r.shot(0)                       # 첫 공 미스 → P2 차례
 	r.shot(3)                       # P2 가 3번(단색) 넣음 → 종류 정해짐, 계속
 	var cur := r.current
 	for n in [1, 2, 4, 5, 6, 7]:
 		r.shot(n)
 	ev = r.shot(8)
-	check(r.winner == cur and has_event(ev, "RUN_OUT") and not has_event(ev, "BREAK_AND_RUN"), "RUN_OUT: 한 차례에 8번까지")
+	check(r.winner == cur and has_event(ev, "RUN_OUT") and not has_event(ev, "PERFECT"), "RUN_OUT: 한 차례에 8번까지 (첫 공부터는 아님)")
 	# 중간에 미스해서 차례가 넘어갔다 돌아오면 RUN_OUT 이 아니에요 (한 차례가 끊김)
 	r = EightBallRules.new(2)
-	r.break_shot(true, [])
+	r.shot(0)
 	cur = r.current
 	r.shot(3)
 	r.shot(0)                       # 미스 → 차례 넘김
@@ -192,18 +183,42 @@ func _run() -> void:
 		r.shot(n)
 	ev = r.shot(8)
 	check(r.winner == cur and has_event(ev, "RUN_OUT"), "RUN_OUT: 새 차례에 남은 공을 다 넣으면 인정")
-	# BREAK_AND_RUN: 브레이크에서 공이 들어가고 이어서 8번까지 한 차례
+	# PERFECT: 홀 첫 공부터 한 차례에 8번까지 (그동안 차례가 안 넘어감)
 	r = EightBallRules.new(2)
-	r.break_shot(true, [3])
+	r.shot(3)
 	for n in [1, 2, 4, 5, 6, 7]:
 		r.shot(n)
 	ev = r.shot(8)
-	check(has_event(ev, "BREAK_AND_RUN") and not has_event(ev, "RUN_OUT"), "BREAK_AND_RUN: 브레이크부터 한 차례")
-	# 8번만 넣고 이기는 경우: 그 차례에 넣은 공이 있으면 RUN_OUT, 파울 뒤에는 아님
+	check(has_event(ev, "PERFECT") and not has_event(ev, "RUN_OUT") and r.winner == 0, "PERFECT: 첫 공부터 한 차례에 8번까지")
+	# 혼자 칠 때도 한 번도 안 틀리면 PERFECT
+	r = EightBallRules.new(1)
+	r.shot(3)
+	for n in [1, 2, 4, 5, 6, 7]:
+		r.shot(n)
+	check(has_event(r.shot(8), "PERFECT"), "혼자: 안 틀리고 8번까지 = PERFECT")
+	# 중간에 미스·파울이 한 번이라도 있으면 PERFECT 가 아니에요
+	r = EightBallRules.new(1)
+	r.shot(3)
+	r.shot(0)
+	for n in [1, 2, 4, 5, 6, 7]:
+		r.shot(n)
+	ev = r.shot(8)
+	check(has_event(ev, "RUN_OUT") and not has_event(ev, "PERFECT"), "혼자: 중간에 미스 = PERFECT 아님")
+	# 파울 뒤에는 기록이 끊겨요
 	r = EightBallRules.new(2)
-	r.break_shot(true, [3])
+	r.shot(3)
 	r.shot(10)                      # 파울 (다른 종류) → 차례 넘김, 기록 끊김
-	check(r.turn_pockets == 0 and not r.turn_is_break, "파울하면 한 차례 기록이 지워져요")
+	check(r.turn_pockets == 0 and not r.perfect_run, "파울하면 한 차례 기록이 지워져요")
+	# 새 홀이 시작되면 다시 PERFECT 를 노릴 수 있어요
+	r.start_hole(1)
+	check(r.perfect_run and r.current == 1 and r.on_table.size() == 15, "새 홀: 먼저 칠 사람이 정해지고 기록이 새로 시작")
+	# 첫 공이 아닌 두 번째 사람 차례는 PERFECT 가 될 수 없어요 (차례가 한 번 넘어갔으니까)
+	r = EightBallRules.new(2)
+	r.shot(0)
+	r.shot(3)
+	for n in [1, 2, 4, 5, 6, 7]:
+		r.shot(n)
+	check(not has_event(r.shot(8), "PERFECT"), "차례가 넘어간 뒤는 PERFECT 아님")
 	print("통과 %d개, 실패 %d개" % [passed, failed])
 	if failed == 0:
 		print("모두 통과!")
@@ -211,13 +226,13 @@ func _run() -> void:
 
 
 func _match_tests() -> void:
-	# 9홀 점수: 승자 +1, 다음 홀 브레이크 = 지난 승자, 9홀 뒤 공동 우승
+	# 9홀 점수: 승자 +1, 다음 홀 먼저 치는 사람 = 지난 승자, 9홀 뒤 공동 우승
 	var m := PoolMatch.new(2)
-	check(m.hole == 1 and m.rules.current == 0, "첫 홀은 1번 사람이 브레이크")
+	check(m.hole == 1 and m.rules.current == 0, "첫 홀은 1번 사람이 먼저")
 	m.finish_hole(1)
 	check(m.scores == [0, 1] and not m.finished, "홀 승자 +1")
 	m.next_hole()
-	check(m.hole == 2 and m.rules.current == 1 and m.rules.on_table.size() == 15, "다음 홀 브레이크 = 지난 승자, 새 랙")
+	check(m.hole == 2 and m.rules.current == 1 and m.rules.on_table.size() == 15, "다음 홀 먼저 치는 사람 = 지난 승자, 새 랙")
 	var order := [0, 1, 0, 1, 0, 1, 0]  # 2~8 홀 승자 (홀 1 은 P2)
 	for w in order:
 		m.finish_hole(w)
@@ -247,7 +262,7 @@ func _match_tests() -> void:
 	check(s.scores == [5, 4] and s.winners() == [0], "점수 큰 사람 우승")
 	# 혼자: 타수 합
 	var solo := PoolMatch.new(1)
-	solo.rules.break_shot(true, [3])
+	solo.rules.shot(3)
 	solo.rules.shot(0)
 	solo.finish_hole(0)
 	check(solo.solo_total_shots == 2 and solo.winners() == [0], "혼자: 타수 합")
@@ -257,32 +272,28 @@ func _option_tests() -> void:
 	# 연속 제한 5번 = 5번째 넣고 차례 넘김
 	var r := EightBallRules.new(2)
 	r.max_streak = 5
-	r.break_shot(true, [9])     # P1 STRIPE (브레이크 공은 연속에 안 세요)
-	for n in [10, 11, 12, 13]:
+	for n in [9, 10, 11, 12]:       # P1 STRIPE, 첫 공도 연속에 세요
 		r.shot(n)
 	check(r.current == 0 and r.streak == 4, "4번째까지는 계속")
-	var ev := r.shot(14)
+	var ev := r.shot(13)
 	check(r.current == 1 and r.streak == 0 and not r.free_ball and has_event(ev, "STREAK_LIMIT"), "5번째 넣고 차례 넘김 (프리볼 없음)")
 	check(ev.filter(func(e): return e["type"] == "STREAK_LIMIT")[0]["count"] == 5, "STREAK_LIMIT 에 5번")
 	# 제한 없음이면 계속
 	r = EightBallRules.new(2)
-	r.break_shot(true, [9])
-	for n in [10, 11, 12, 13, 14, 15]:
+	for n in [9, 10, 11, 12, 13, 14, 15]:
 		r.shot(n)
 	check(r.current == 0, "제한 없음: 계속")
 	# 혼자 칠 때는 연속 제한 없음
 	r = EightBallRules.new(1)
 	r.max_streak = 3
-	r.break_shot(true, [9])
-	for n in [10, 11, 12, 13]:
+	for n in [9, 10, 11, 12, 13]:
 		r.shot(n)
 	check(r.current == 0, "혼자는 연속 제한 없음")
 	# 미스하면 연속이 끊겨요
 	r = EightBallRules.new(2)
 	r.max_streak = 3
-	r.break_shot(true, [9])
+	r.shot(9)
 	r.shot(10)
-	r.shot(11)
 	r.shot(0)
 	r.shot(0)
 	r.shot(12)
@@ -290,7 +301,7 @@ func _option_tests() -> void:
 	# 프리볼 "아무 데나": 첫 실수 봐주기 없음
 	r = EightBallRules.new(2)
 	r.free_anywhere = true
-	r.break_shot(true, [2])
+	r.shot(2)
 	r.shot(10)  # 파울 → P2 프리볼
 	check(r.current == 1 and r.free_ball, "아무 데나: 프리볼 받음")
 	ev = r.shot(0)
@@ -298,6 +309,6 @@ func _option_tests() -> void:
 	# 초보 모드 8번 일찍 = 파울 (다음 사람 프리볼)
 	r = EightBallRules.new(2)
 	r.beginner_mode = true
-	r.break_shot(true, [2])
+	r.shot(2)
 	ev = r.shot(8)
 	check(not r.eliminated[0] and r.current == 1 and r.free_ball, "초보 모드: 8번 일찍 = 파울 + 다음 사람 프리볼")

@@ -1,5 +1,5 @@
 extends SceneTree
-## 당구대 시험: 랙 모양, 맞힘 판정, 흩어짐, 가까운 포켓, 게임 장면 전체.
+## 당구대 시험: 랙 모양, 맞힘 판정, 가까운 포켓, 공 크기 자동 맞추기 (랙이 선 안 30mm).
 ## 실행: godot --headless -s res://tests/test_pool_table.gd
 
 var passed := 0
@@ -76,28 +76,8 @@ func _run() -> void:
 	check(table.hit_test(Vector2(100, 900), rack) == -1, "출발 쪽 매트 = -1")
 	check(table.hit_test(Vector2(1500, 900), rack) == 0, "빈 곳 = 0")
 
-	# 흩어짐
-	var all := range(1, 16)
-	var s1 := table.scatter_positions(42, all)
-	var s2 := table.scatter_positions(42, all)
-	check(s1.size() == 15 and s1 == s2, "같은 seed = 같은 결과")
-	check(table.scatter_positions(43, all) != s1, "다른 seed = 다른 결과")
-	var gap_ok := true
-	var pocket_ok := true
-	var edge_ok := true
-	for seed_value in [1, 2, 3, 42, 777]:
-		var s := table.scatter_positions(seed_value, all)
-		gap_ok = gap_ok and s.size() == 15
-		for a in s:
-			edge_ok = edge_ok and rect.has_point(s[a]) and s[a].x - rect.position.x >= PoolTable.SCATTER_START_EDGE_DISTANCE
-			for pocket in table.pockets():
-				pocket_ok = pocket_ok and s[a].distance_to(pocket) >= PoolTable.SCATTER_POCKET_DISTANCE
-			for b in s:
-				if a < b and s[a].distance_to(s[b]) < table.ball_radius * 2.0 + 4.0:
-					gap_ok = false
-	check(gap_ok, "흩어진 공끼리 안 겹쳐요 (공 지름 + 4mm 이상)")
-	check(pocket_ok, "포켓에서 250mm 이상")
-	check(edge_ok, "당구대 안, 출발 쪽 가장자리에서 400mm 이상")
+	# 흩어지기는 없어졌어요 (함수가 더 없어요)
+	check(not table.has_method("scatter_positions") and not table.has_method("free_spot") and not table.has_method("rack_area"), "흩어짐·free_spot·랙 영역 함수는 없어요")
 
 	# 포켓
 	check(table.pockets().size() == 6, "포켓 6개")
@@ -108,46 +88,29 @@ func _run() -> void:
 	var small := PoolTable.new(Vector2(2210, 960))
 	check(small.table_rect().is_equal_approx(Rect2(450, 100, 1660, 760)), "작은 매트: 왼쪽은 비례, 위·아래·오른쪽은 포켓 여백(100mm)")
 
-	# 난이도별 맞힘 거리 141 / 106 / 81, 흩어지기 간격이 달라져요
-	var expected := [201.0, 148.5, 111.0]
-	var gaps := []
+	# 난이도별 맞힘 거리 (기준 매트 4420x1920 은 이제 아마추어가 줄어요)
+	var amateur_r := PoolTable.new().ball_radius
+	var wanted := [PoolTable.RADIUS_AMATEUR, PoolTable.RADIUS_PRO, PoolTable.RADIUS_TOUR]
 	for i in 3:
 		var t := PoolTable.new(PoolTable.REF_MAT, PocketSettings.DIFFICULTIES[i]["radius"])
-		check(is_equal_approx(t.hit_distance(), expected[i]), "난이도 %d 맞힘 거리 %.0f" % [i, t.hit_distance()])
-		var sc := t.scatter_positions(5, range(1, 16))
-		var closest := INF
-		for a in sc:
-			for b in sc:
-				if a < b:
-					closest = minf(closest, sc[a].distance_to(sc[b]))
-		check(closest >= t.hit_distance() * 2.0 + PoolTable.SCATTER_EXTRA_GAP, "난이도 %d 흩어지기 간격" % i)
-		gaps.append(t.hit_distance() * 2.0 + PoolTable.SCATTER_EXTRA_GAP)
+		check(is_equal_approx(t.ball_radius, amateur_r * wanted[i] / PoolTable.RADIUS_AMATEUR), "난이도 %d 공 크기는 아마추어에 비례 (255/360, 180/360)" % i)
+		check(is_equal_approx(t.hit_distance(), t.ball_radius + 21.0), "난이도 %d 맞힘 거리 = 반지름 + 21" % i)
 		var rk := t.rack_positions()
 		# 공 둘레: 중심에서 (반지름+21-1) 은 맞고 +1 은 안 맞음 (출발 쪽으로 재요)
 		check(t.hit_test(rk[1] + Vector2(-(t.hit_distance() - 1.0), 0), rk) == 1, "난이도 %d 경계 안" % i)
 		check(t.hit_test(rk[1] + Vector2(-(t.hit_distance() + 1.0), 0), rk) == 0, "난이도 %d 경계 밖" % i)
-	check(gaps[0] > gaps[1] and gaps[1] > gaps[2], "난이도가 어려울수록 간격이 작아요")
 
-	# 8번 다시 놓기: 빈 자리 찾기
-	var spot := table.free_spot(rect.get_center(), {1: rect.get_center() + Vector2(50, 0)})
-	check(rect.has_point(spot) and spot.distance_to(rect.get_center() + Vector2(50, 0)) >= table.hit_distance() * 2.0, "free_spot: 다른 공과 안 겹치는 자리")
-	check(table.free_spot(rect.get_center(), {}) == rect.get_center(), "free_spot: 비어 있으면 가운데")
-
-	# 공 크기 1.5배 (지름 360 / 255 / 180)
-	check(is_equal_approx(PoolTable.RADIUS_AMATEUR * 2.0, 360.0), "아마추어 지름 360mm")
+	# 난이도 설정값 (지름 360 / 255 / 180)
+	check(is_equal_approx(PoolTable.RADIUS_AMATEUR * 2.0, 360.0), "아마추어 설정 지름 360mm")
 	check(PoolTable.RADIUS_AMATEUR > PoolTable.RADIUS_PRO and PoolTable.RADIUS_PRO > PoolTable.RADIUS_TOUR, "아마 > 프로 > 투어프로")
-	var big := PoolTable.new(Vector2(4420, 1920), PoolTable.RADIUS_AMATEUR, Vector3(300, 960, 150))
-	check(is_equal_approx(big.ball_radius, 180.0), "기준 매트에서 아마추어는 줄지 않아요")
-	check(is_equal_approx(big.hit_distance(), 180.0 + PoolTable.GOLF_BALL_RADIUS), "맞힘 거리가 공 크기를 따라가요")
-	var small_mat := PoolTable.new(Vector2(3000, 1000), PoolTable.RADIUS_AMATEUR, Vector3(300, 500, 150))
-	check(small_mat.ball_radius > 61.5 * 1.3, "작은 매트 아마추어가 예전(61.5)보다 확실히 커요 (%.1f)" % small_mat.ball_radius)
-	# 7-1: 작은 매트(시뮬레이터 3000x1000, 2000x1000)에서도 랙·포켓·흩어지기가 다 들어가요
+	# 24번 고치기: 세모 랙 15개가 테두리 흰 선 안쪽 30mm 이상, 포켓과 안 겹치는 가장 큰 크기
+	var summary := ""
 	for mat in [Vector2(4420, 1920), Vector2(3000, 1000), Vector2(2000, 1000)]:
 		var radii := []
-		for wanted in [PoolTable.RADIUS_AMATEUR, PoolTable.RADIUS_PRO, PoolTable.RADIUS_TOUR]:
+		for wanted_r in wanted:
 			var start := Vector3(300.0, mat.y / 2.0, 150.0)
-			var tb := PoolTable.new(mat, wanted, start)
-			var label := "매트 %dx%d 공 %.0f" % [int(mat.x), int(mat.y), wanted]
+			var tb := PoolTable.new(mat, wanted_r, start)
+			var label := "매트 %dx%d 공 %.0f" % [int(mat.x), int(mat.y), wanted_r]
 			var trect := tb.table_rect()
 			radii.append(tb.ball_radius)
 			var m := PoolTable.edge_margin()
@@ -157,33 +120,39 @@ func _run() -> void:
 					pockets_ok = false
 			check(pockets_ok, label + ": 포켓 원이 매트 안에 다 들어와요")
 			check(trect.position.y >= m - 0.01 and mat.y - trect.end.y >= m - 0.01 and mat.x - trect.end.x >= m - 0.01, label + ": 바깥 여백 >= 포켓 반지름+20")
-			check(tb.ball_radius <= wanted + 0.01 and tb.ball_radius * 2.0 <= (mat.y - 2.0 * m) * PoolTable.RACK_OVERHANG / 5.0 + 0.01, label + ": 공 지름이 안쪽 세로에 세모 랙 5줄이 들어가는 크기 이하")
+			check(tb.ball_radius <= wanted_r + 0.01, label + ": 설정 크기보다 커지지 않아요")
 			var rk := tb.rack_positions()
-			var rk_ok := rk.size() == 15
+			var edge_ok := rk.size() == 15
 			var rack_free := true
+			var min_edge := INF
 			for n in rk:
-				if not trect.grow(-0.5).has_point(rk[n]):  # 5% 걸침은 봐줘요 (RACK_OVERHANG)
-					rk_ok = false
+				var c: Vector2 = rk[n]
+				# 공 가장자리 ~ 테두리 선 거리 (왼쪽·위·아래·오른쪽 중 가장 가까운 것)
+				var d := minf(minf(c.x - tb.ball_radius - trect.position.x, trect.end.x - c.x - tb.ball_radius),
+					minf(c.y - tb.ball_radius - trect.position.y, trect.end.y - c.y - tb.ball_radius))
+				min_edge = minf(min_edge, d)
+				if d < PoolTable.RACK_EDGE_GAP - 0.01:
+					edge_ok = false
 				for pk in tb.pockets():
-					if rk[n].distance_to(pk) < 80.0 + tb.ball_radius:
+					if c.distance_to(pk) < PoolTable.POCKET_DIAMETER / 2.0 + tb.ball_radius:
 						rack_free = false
-			check(rk_ok, label + ": 랙 15개 중심이 당구대 안에 있어요")
+			check(edge_ok, label + ": 랙 15개가 테두리 선 안쪽 30mm 이상 (가장 가까운 공 %.1fmm)" % min_edge)
 			check(rack_free, label + ": 랙이 포켓과 안 겹쳐요")
-			var sc := tb.scatter_positions(7, range(1, 16))
-			var sc_ok := sc.size() == 15
-			for n in sc:
-				if not trect.has_point(sc[n]):
-					sc_ok = false
-				for other in sc:
-					if other != n and sc[n].distance_to(sc[other]) < tb.ball_radius * 2.0:
-						sc_ok = false
-			check(sc_ok, label + ": 흩어지기 15개 성공 (안 겹침)")
 			check(absf(tb.hit_distance() - (tb.ball_radius + 21.0)) < 0.01, label + ": hit_distance 는 공 크기를 따라가요")
 			# 출발 원이 왼쪽 포켓과 안 겹쳐요
 			for y in [trect.position.y, trect.end.y]:
 				check(Vector2(trect.position.x, y).distance_to(Vector2(start.x, start.y)) >= 80.0 + start.z, label + ": 출발 원과 왼쪽 포켓 안 겹침")
 		check(radii[0] > radii[1] and radii[1] > radii[2], "매트 %dx%d: 난이도 차이가 남아요 (%s)" % [int(mat.x), int(mat.y), str(radii)])
-	check(PoolTable.new(Vector2(4420, 1920), 120.0).ball_radius == 120.0, "기준 매트에서는 공 크기가 그대로예요")
+		check(is_equal_approx(radii[1] / radii[0], 255.0 / 360.0) and is_equal_approx(radii[2] / radii[0], 180.0 / 360.0), "매트 %dx%d: 프로·투어프로는 255/360, 180/360 비율" % [int(mat.x), int(mat.y)])
+		check(radii[0] <= PoolTable.RADIUS_AMATEUR + 0.01, "매트 %dx%d: 아마추어는 360mm 를 못 넘어요" % [int(mat.x), int(mat.y)])
+		summary += "  매트 %dx%d: 아마추어 지름 %.1f / 프로 %.1f / 투어프로 %.1f mm\n" % [int(mat.x), int(mat.y), radii[0] * 2.0, radii[1] * 2.0, radii[2] * 2.0]
+	print("공 지름 표 (출발 원 반지름 150mm 가정)\n" + summary)
+	# 한 칸(0.5mm) 더 키우면 선 안 30mm 가 깨져요 = 정말 가장 큰 크기예요
+	for mat in [Vector2(4420, 1920), Vector2(3000, 1000), Vector2(2000, 1000)]:
+		var tb2 := PoolTable.new(mat, PoolTable.RADIUS_AMATEUR, Vector3(300.0, mat.y / 2.0, 150.0))
+		check(tb2.ball_radius < PoolTable.RADIUS_AMATEUR and not tb2._rack_fits(tb2.ball_radius + 0.5), "매트 %dx%d: 가장 큰 크기 (0.5mm 더 키우면 넘쳐요)" % [int(mat.x), int(mat.y)])
+	check(PoolTable.new(Vector2(4420, 1920), 120.0).ball_radius < 120.0, "기준 매트에서도 큰 공은 줄어들어요 (선 안 30mm)")
+	check(PoolTable.new(Vector2(6000, 3000), PoolTable.RADIUS_AMATEUR).ball_radius == PoolTable.RADIUS_AMATEUR, "아주 큰 매트에서는 설정 크기 그대로")
 	check(PoolTable.new(Vector2(4420, 1920)).table_rect() == Rect2(900, 100, 3420, 1720), "기준 매트 당구대 자리는 그대로")
 	# 구석에 있는 출발 원이면 당구대를 오른쪽으로 밀어요
 	var pushed := PoolTable.new(Vector2(3000, 1000), 60.0, Vector3(600.0, 100.0, 150.0))

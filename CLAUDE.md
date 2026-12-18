@@ -14,7 +14,7 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
 - 매트에 당구대와 공 15개(그림)를 그리고, 볼트래커의 **멈춘 자리**가 어느 공 위인지로 판정해요. 공이 굴러가는 걸 계산하지 않아요.
 - **사용자 규칙** (PLAN 6번 맨 위, 블로그보다 우선): ① 1~7 색깔공 / 8 까만 공 / 9~15 띠공 ② 1~4명 각자 ③ 처음 넣은 공 종류가 내 종류, 이후 내 종류를 넣을 때만 계속 침
   ④ 같은 종류 여럿이면 7개를 나눠 넣음 ⑤ **8번을 넣는 사람이 홀 승자**, 8번은 내 종류 7개가 (누가 넣었든) 다 들어간 사람만 ⑥ 한 게임 9홀 고정.
-- **단계 하나씩만** 해요 (PLAN 11번 표). 지금 **단계 8 끝(버전 1.0.0, 현장 시험 남음)**. 앞 단계 7-2·7-3: `PoolTable`(당구대 계산), `EightBallRules`(한 홀의 규칙: 종류·차례·파울·프리볼·8번·탈락), `PoolMatch`(9홀 점수·윈너 브레이크),
+- **단계 하나씩만** 해요 (PLAN 11번 표). 지금 **단계 8 끝 + 24번 고치기(버전 1.0.2, 현장 시험 남음)**. **흩어지기(브레이크) 없음**: 세모 랙은 홀 내내 제자리, 멈춘 번호 공만 빠지고 빈자리는 미스, 다음 홀은 지난 승자가 먼저, `PERFECT` = 첫 공부터 한 차례에 8번까지. 공 크기는 세모가 선 안 30mm·포켓과 안 겹치는 가장 큰 크기로 자동(`PoolTable.max_fit_radius`). 매트 공 번호 숫자 방향은 F2 "공 번호 방향"(`PocketSettings.number_mode`, 기본 = 자동: 출발 원에서 세모를 보는 눈에 바로 서게 계산, F2 에서 0/90/180/270 고정 가능, 매트에서만. 모니터 작은 당구대 숫자는 판이 돌아도 항상 바로). 캡처 확인: `godot --path . -s res://tools/capture_mat.gd -- 4420x1920 rot=1 dir=0`. (아래 오래된 브레이크·흩어짐 설명은 24번 전 기록이에요.) 앞 단계 7-2·7-3: `PoolTable`(당구대 계산), `EightBallRules`(한 홀의 규칙: 종류·차례·파울·프리볼·8번·탈락), `PoolMatch`(9홀 점수·윈너 브레이크),
   `PocketballGame`(그리기·연출·규칙 결과를 글자로), 모니터 사람 칸·스코어카드, 터치 메뉴 1~4명·그만두기. 
   게임 설정 4개(`PocketSettings`: 난이도·초보 모드·연속 제한·프리볼 방식)는 `SettingsStore` [pocketball] 에 저장하고, F2 설정 화면(main.gd 가 만들어진 메뉴에 칸을 끼움, scripts/core 는 안 고침)과 터치 "🎱 게임 설정"(`GameSettingsPanel`)이 같은 값을 바꿔요. 난이도를 홀 도중에 바꾸면 다음 홀부터. 
   **바다 친구 8마리**(penguin seal turtle octopus dolphin crab seahorse whale)는 다트 폴더에서 가져왔어요 (볼링과 그림이 똑같아요): `assets/characters/`(보통·_happy·_sad 3장씩, `src/` SVG),
@@ -112,6 +112,13 @@ LauncherLink.add_home_button(win_layer, Rect2(60, 1300, 960, 120))   # 🏠  다
 - 지금은 처음 메뉴가 없어서 `main.gd` 터치 버튼 층에 🏠 버튼을 붙이고, 3분 감시는 "항상 true" 자리표시예요. 단계 5에서 처음 메뉴(캐릭터 고르기)를 만들 때 "처음 메뉴가 보일 때만 true" 로 바꿔요.
 - `LauncherLink.quit_action`(진짜 끄는 일)은 **시험에서만** 바꿔 끼워요.
 - 내보내기(`/export`)는 `D:\<id>_release` 에 exe 와 `launcher/` 의 파일을 같이 넣고 `check_game_json.py --strict` 로 검사해요. `settings\` 는 건드리지 않아요.
+
+## 4-2. 매트 맞추기(C)는 모든 게임 공용
+
+- **C 는 한 게임에서만 하면 모든 게임에 같이 적용돼요.** 값은 런처 폴더의 `settings\mat_shared.cfg` 한 파일 (게임 exe 에서 보면 `exe 폴더\..\..\settings\mat_shared.cfg`)에 있어요. 템플릿의 `scripts/core/shared_mat.gd` (`SharedMat`)를 그대로 들여왔어요.
+- 모서리와 짝인 "180° 돌림"(`mat_rotate_180`)·"그림 전체"(`mat_full_window`)·출발 원도 같이 저장해요. 게임 id 는 `launcher/game.json` 의 `pocketball9`.
+- 순서: 공용 파일 있으면 그 값 → 없고 이 게임 값이 있으면 공용 파일을 만들어 줌 → 둘 다 없으면 기본 자리. F2 "매트 맞춤 모든 게임 같이 쓰기"(`[mat] use_shared`, 기본 켜짐)를 끄면 이 게임 `settings/` 만 써요. 예전 C 값(`settings/`)은 지우지 않아요.
+- `main.gd` 는 `_apply_default_mat_rotation` 을 매트 맞춤 불러오기 **앞에** 해요 (옛 돌림 값이 공용 파일에 적히지 않게). `_sync_shared_mat`, `_on_calibration_finished` 안내, F2 적용 때 `save_shared_options` 도 템플릿과 같아요. 시험: `tests/test_shared_mat.gd`.
 
 ## 5. 시험
 

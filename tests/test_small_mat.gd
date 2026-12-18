@@ -1,5 +1,5 @@
 extends SceneTree
-## 시뮬레이터 매트(3000x1000)에서도 브레이크가 에러 없이 끝나고 소리 신호가 나가는지 (7-1 고치기)
+## 시뮬레이터 매트(3000x1000)에서도 첫 공이 에러 없이 끝나고 소리 신호가 나가는지, 랙이 선 안 30mm 인지
 ## 실행: godot --headless -s res://tests/test_small_mat.gd
 
 var passed := 0
@@ -37,14 +37,20 @@ func _run() -> void:
 			if not rect.has_point(game.balls[n]):
 				inside = false
 		check(game.balls.size() == 15 and inside, "3000x1000 난이도 %d: 랙 15개가 당구대 안" % d)
+		var inner := rect.grow(-PoolTable.RACK_EDGE_GAP)
+		var gap_ok := true
+		for n in game.balls:
+			var c: Vector2 = game.balls[n]
+			var r := game.table.ball_radius
+			gap_ok = gap_ok and c.x - r >= inner.position.x - 0.01 and c.x + r <= inner.end.x + 0.01 and c.y - r >= inner.position.y - 0.01 and c.y + r <= inner.end.y + 0.01
+		check(gap_ok, "3000x1000 난이도 %d: 공 15개가 선 안쪽 30mm (공 지름 %.0fmm)" % [d, game.table.ball_radius * 2.0])
 		var sfxs: Array = []
 		var cb := func(sfx_name): sfxs.append(sfx_name)
 		game.sfx_requested.connect(cb)
-		game.forced_break = [3]
-		main.input_source.report_ball_stop(map.mm_to_pixel(game.balls[1]), "시험")
+		main.input_source.report_ball_stop(map.mm_to_pixel(game.balls[3]), "시험")
 		await create_timer(0.2).timeout
-		check(sfxs.has("break"), "3000x1000 난이도 %d: 브레이크 소리가 나가요 (에러로 멈추지 않아요)" % d)
-		check(game.balls.size() == 14, "3000x1000 난이도 %d: 흩어진 뒤 공 14개 (1개 포켓)" % d)
+		check(sfxs.has("pocket") and not sfxs.has("break"), "3000x1000 난이도 %d: 포켓 소리가 나가요 (에러로 멈추지 않아요)" % d)
+		check(game.balls.size() == 14, "3000x1000 난이도 %d: 3번만 빠지고 공 14개" % d)
 		game.sfx_requested.disconnect(cb)
 	print("통과 %d개, 실패 %d개" % [passed, failed])
 	if failed == 0:

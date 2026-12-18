@@ -66,13 +66,12 @@ func _run() -> void:
 	var racks: int = audio.played_sfx.count("rack")
 	check(racks == 15, "공 15개가 놓일 때마다 딱 소리 15번 (지금 %d번)" % racks)
 	check(not game.is_intro_running(), "연출이 끝나요")
-	check(audio.queue.any(func(q): return q["when"] == "first_penguin" and q["char"] == "all") or lines.any(func(l): return l.begins_with("[VOICE] first_penguin")), "게임 시작 멘트 (첫 브레이크는 펭귄)")
+	check(audio.queue.any(func(q): return q["when"] == "first_penguin" and q["char"] == "all") or lines.any(func(l): return l.begins_with("[VOICE] first_penguin")), "게임 시작 멘트 (첫 공은 펭귄)")
 	check(effects.has("START"), "연출이 끝나면 모니터 큰 글씨 GAME START!")
 	# 연출 도중에 공이 멈추면 바로 끝나요
 	main._on_setup_start(2, ["penguin", "seal"])
 	check(game.is_intro_running(), "다시 시작하면 연출도 다시")
 	var map: MatMapping = main.tracker_client.mapping
-	game.forced_break = [3]
 	main.input_source.report_ball_stop(map.mm_to_pixel(game.balls[1]), "시험")
 	check(not game.is_intro_running(), "연출 도중 공이 멈추면 연출을 바로 끝내요")
 	# 다음 홀: 알림 소리 + 멘트 + 랙 연출

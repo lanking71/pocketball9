@@ -46,7 +46,7 @@ func _on_effect(kind: String, data: Dictionary) -> void:
 	match kind:
 		"CLEAR":
 			_poses.clear()
-		"POCKET", "GROUP", "EIGHT_BALL", "RUN_OUT", "BREAK_RUN", "LAST":
+		"POCKET", "GROUP", "EIGHT_BALL", "RUN_OUT", "PERFECT", "LAST":
 			_poses[p] = ["happy", POSE_SECONDS]
 		"FOUL", "EARLY8", "MISS":
 			_poses[p] = ["head", POSE_SECONDS]
@@ -222,8 +222,6 @@ func _draw_turn() -> void:
 	var line := ""
 	if solo:
 		line = "%d번째 샷" % (rules.shots[0] + 1)
-	elif not rules.broken:
-		line = "차례! 힘차게 브레이크!"
 	elif group == "NONE":
 		line = "차례! 아무 공이나 넣어 봐요"
 	elif can8:
@@ -231,12 +229,9 @@ func _draw_turn() -> void:
 	else:
 		line = "차례! 내 공 %d개 남았어요" % mine.size()
 	_text(Vector2(tx, rc.position.y + 160), tw, line, 42 if not wide else 38, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 7)
-	# 칩: 브레이크 / 프리볼
+	# 칩: 프리볼
 	var chip_x := tx
 	var chip_y := rc.position.y + 184.0
-	if not rules.broken:
-		_pill(Rect2(chip_x, chip_y, 200, 50), "브레이크!", GOLD, 30)
-		chip_x += 216.0
 	if rules.free_ball:
 		_pill(Rect2(chip_x, chip_y, 260, 50), "★ 프리볼", Color(1.0, 0.5, 0.75), 30)
 	# 내 공 줄 (들어간 공은 흐리게). 내 종류를 다 넣었으면 8번 공 하나만 크게 빛나요.
@@ -264,7 +259,7 @@ func _draw_turn() -> void:
 		hint = "다 넣으면 8번 도전!"
 	elif can8:
 		hint = "8번 공을 넣으면 홀 승리!"
-	elif group == "NONE" and rules.broken and not solo:
+	elif group == "NONE" and not solo:
 		hint = "처음 넣은 공이 내 종류가 돼요"
 	if hint != "":
 		_text(Vector2(tx, rc.end.y - 32.0), tw, hint, 34, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 5)

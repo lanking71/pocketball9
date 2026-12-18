@@ -4,19 +4,18 @@ extends RefCounted
 ##
 ## 사용자 규칙: ① 1~7 색깔공 / 8 까만 공 / 9~15 띠공 ② 1~4명 각자 ③ 처음 넣은 공 종류가 내 종류
 ## ④ 같은 종류 여럿이면 7개를 나눠 넣음 ⑤ 8번을 넣는 사람이 홀 승자 (내 종류 7개가 누가 넣었든 다 들어간 뒤에만)
+## 흩어지기(브레이크)는 없어요: 세모 랙은 그 자리에 그대로 있고, 맞힌 공만 빠져요. 첫 공도 보통 공이에요.
 ##
 ## 사람 번호는 0부터 (0 = P1). 결과는 이벤트 목록으로 돌려줘요. 이벤트는 {"type": ..., "player": ...} 모양:
 ##   POCKET(ball, player)  GROUP_SET(player, group_set)  FOUL(player, kind)  MISS(player)
 ##   FREE_BALL(player = 프리볼 받는 사람)  FREE_RETRY(player = 한 번 더 치는 사람)
 ##   ELIMINATED(player, reason)  HOLE_WIN(player)  HOLE_FAIL(player, 혼자 칠 때 8번 일찍)
-##   RUN_OUT(player = 한 차례에 내 종류 남은 공과 8번을 모두 넣고 이김)  BREAK_AND_RUN(player = 브레이크부터 8번까지 한 차례에 끝냄)
-##   STREAK_LIMIT(player, count = 연속 제한에 걸려 차례 넘김)  TURN(player = 다음 차례)  RESPOT_EIGHT(브레이크에 들어간 8번을 다시 놓아야 해요)
+##   RUN_OUT(player = 한 차례에 내 종류 남은 공과 8번을 모두 넣고 이김)  PERFECT(player = 홀 첫 공부터 한 차례에 8번까지 끝냄)
+##   STREAK_LIMIT(player, count = 연속 제한에 걸려 차례 넘김)  TURN(player = 다음 차례)
 
 const NONE := "NONE"
 const SOLID := "SOLID"
 const STRIPE := "STRIPE"
-const EIGHT_CHANCE_DEFAULT := 0.02
-const BREAK_MAX_POCKETED := 3
 
 ## 사람 수 (1~4)
 var player_count := 2
@@ -36,30 +35,26 @@ var winner := -1
 var failed := false
 ## 사람마다 이번 홀에서 친 횟수 (혼자일 때 타수)
 var shots: Array[int] = []
-## 브레이크가 끝났는지
-var broken := false
 ## 초보 모드: 8번 일찍이어도 탈락 대신 파울만
 var beginner_mode := false
-## 브레이크에 8번이 들어갈 확률
-var eight_chance := EIGHT_CHANCE_DEFAULT
 ## 한 차례 최대 연속 (0 = 제한 없음). 이만큼 연속으로 넣으면 공을 넣어도 차례가 넘어가요.
 var max_streak := 0
 ## 프리볼 방식: false = 첫 실수 봐주기, true = 공 아무 데나 놓기 (이때는 "한 번 더" 없음)
 var free_anywhere := false
-## 이번 차례에 연속으로 넣은 공 수 (브레이크는 안 세요)
+## 이번 차례에 연속으로 넣은 공 수
 var streak := 0
-## 이번 차례에 넣은 공 수 (브레이크로 들어간 공도 세요). 차례가 끝나거나 실수하면 0
+## 이번 차례에 넣은 공 수. 차례가 끝나거나 실수하면 0
 var turn_pockets := 0
-## 이번 차례가 브레이크에서 이어진 차례인지 (BREAK_AND_RUN 판정용)
-var turn_is_break := false
+## 이 홀 첫 공부터 지금까지 차례가 한 번도 안 넘어갔고 실수도 없었는지 (PERFECT 판정용)
+var perfect_run := true
 
 
 func _init(count: int = 2) -> void:
 	start_hole(0, count)
 
 
-## 새 홀(랙) 시작. breaker = 브레이크할 사람. count > 0 이면 사람 수도 바꿔요. keep_shots = 같은 홀 다시 하기 (타수 이어서)
-func start_hole(breaker: int, count: int = 0, keep_shots := false) -> void:
+## 새 홀(랙) 시작. starter = 먼저 칠 사람 (다음 홀은 지난 홀 승자). count > 0 이면 사람 수도 바꿔요. keep_shots = 같은 홀 다시 하기 (타수 이어서)
+func start_hole(starter: int, count: int = 0, keep_shots := false) -> void:
 	if count > 0:
 		player_count = clampi(count, 1, 4)
 	var old_shots := shots.duplicate()
@@ -73,14 +68,13 @@ func start_hole(breaker: int, count: int = 0, keep_shots := false) -> void:
 	on_table.clear()
 	for n in range(1, 16):
 		on_table.append(n)
-	current = clampi(breaker, 0, player_count - 1)
+	current = clampi(starter, 0, player_count - 1)
 	free_ball = false
 	winner = -1
 	failed = false
-	broken = false
 	streak = 0
 	turn_pockets = 0
-	turn_is_break = false
+	perfect_run = true
 
 
 static func group_of(n: int) -> String:
@@ -119,8 +113,6 @@ func can_hit_eight(player: int) -> bool:
 func playable_balls(player: int = -1) -> Array[int]:
 	var p := current if player < 0 else player
 	var result: Array[int] = []
-	if not broken:
-		return result
 	if can_hit_eight(p):
 		result.append(8)
 		return result
@@ -132,63 +124,7 @@ func playable_balls(player: int = -1) -> Array[int]:
 	return result
 
 
-## 브레이크로 들어갈 공을 무작위로 정해요 (들어간 순서대로). 일리걸이면 아무것도 안 들어가요.
-## 테스트에서는 eight_chance 를 0 이나 1 로 고정해요.
-func roll_break(rng: RandomNumberGenerator, numbers: Array, legal := true) -> Array:
-	var result: Array = []
-	if not legal:
-		return result
-	var candidates: Array = numbers.filter(func(n): return n != 8)
-	var count := rng.randi_range(0, BREAK_MAX_POCKETED)
-	for i in mini(count, candidates.size()):
-		result.append(candidates.pop_at(rng.randi_range(0, candidates.size() - 1)))
-	if numbers.has(8) and rng.randf() < eight_chance:
-		result.insert(rng.randi_range(0, result.size()), 8)
-	return result
-
-
-## 브레이크 한 번. legal = 랙 영역에 닿았나, pocketed = 들어간 공 (들어간 순서).
-func break_shot(legal: bool, pocketed: Array) -> Array:
-	var events: Array = []
-	var p := current
-	shots[p] += 1
-	broken = true
-	var list: Array = pocketed if legal else []
-	var any_in := false
-	var first_group := NONE
-	var eight_in := false
-	for n in list:
-		if n == 8:
-			eight_in = true
-			continue
-		if not on_table.has(n):
-			continue
-		on_table.erase(n)
-		any_in = true
-		turn_pockets += 1
-		events.append({"type": "POCKET", "ball": n, "player": p, "streak": 0})
-		if first_group == NONE:
-			first_group = group_of(n)
-	if first_group != NONE and groups[p] == NONE:
-		groups[p] = first_group
-		events.append({"type": "GROUP_SET", "player": p, "group_set": first_group})
-	if eight_in:
-		events.append({"type": "RESPOT_EIGHT", "player": p})
-		if player_count == 1:
-			failed = true
-			events.append({"type": "HOLE_FAIL", "player": p})
-			return events
-		_eliminate(p, "BREAK_EIGHT", events)
-		return events
-	free_ball = false
-	if not any_in:
-		_pass_turn(false, events)
-	else:
-		turn_is_break = true  # 브레이크에서 이어진 차례
-	return events
-
-
-## 브레이크 뒤 한 번 쳤어요. hit = 맞힌 공 번호, 0 = 빈 곳, -1 = 당구대 밖.
+## 한 번 쳤어요 (홀 첫 공도 똑같아요). hit = 맞힌 공 번호, 0 = 빈 곳, -1 = 당구대 밖.
 ## foul_kind = "" / "OUT" / "LOST" / "HOLE".
 func shot(hit: int, foul_kind := "") -> Array:
 	var events: Array = []
@@ -248,7 +184,7 @@ func _redo_as_miss(events: Array, p: int) -> Array:
 func _turn_failed() -> void:
 	streak = 0
 	turn_pockets = 0
-	turn_is_break = false
+	perfect_run = false
 
 
 func _hit_eight(p: int, events: Array) -> void:
@@ -256,8 +192,8 @@ func _hit_eight(p: int, events: Array) -> void:
 		on_table.erase(8)
 		winner = p
 		events.append({"type": "POCKET", "ball": 8, "player": p, "streak": 0})
-		if turn_is_break:
-			events.append({"type": "BREAK_AND_RUN", "player": p})
+		if perfect_run and turn_pockets >= 1:
+			events.append({"type": "PERFECT", "player": p})
 		elif turn_pockets >= 1:
 			events.append({"type": "RUN_OUT", "player": p})
 		events.append({"type": "HOLE_WIN", "player": p})
@@ -313,7 +249,7 @@ func _pass_turn(give_free_ball: bool, events: Array) -> void:
 	current = next
 	streak = 0
 	turn_pockets = 0
-	turn_is_break = false
+	perfect_run = false
 	free_ball = give_free_ball
 	if give_free_ball:
 		events.append({"type": "FREE_BALL", "player": next})

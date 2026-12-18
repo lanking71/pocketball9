@@ -38,6 +38,12 @@ func _run() -> void:
 	var view: PoolView = main.pool_view
 	var screen_rect := Rect2(Vector2.ZERO, view.screen)
 	check(screen_rect.encloses(view.live_rect) and main.live_table.size == view.live_rect.size, "작은 당구대 자리가 화면 안이에요")
+	# 작은 당구대 숫자: 당구대가 180도 같이 돌아도 숫자만은 바로 서요 (판 변환을 되돌리는 각도 PI)
+	main.live_table.rotated = false
+	check(is_zero_approx(main.live_table._number_fix()) and main.live_table._base() == Transform2D.IDENTITY, "안 돌 때: 숫자 보정 없음")
+	main.live_table.rotated = true
+	check(is_equal_approx(main.live_table._number_fix(), PI) and main.live_table._base() == Transform2D(PI, main.live_table.size), "180도 돌 때: 숫자만 PI 더 돌려 바로 세워요")
+	main.live_table.rotated = false
 	var spots: Array = view.card_spots()
 	check(spots.size() == 3, "사람 카드 3장")
 	check(view._rect_cards[0].end.x <= view._rect_cards[1].position.x, "카드끼리 안 겹쳐요")

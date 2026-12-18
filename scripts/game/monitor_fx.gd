@@ -5,12 +5,12 @@ extends CanvasLayer
 ## 연출 도중에 공이 또 멈춰도 결과는 줄 서서 차례대로 나와요. 줄이 길면 조금씩 빨라져요.
 ##
 ## 등급:  FOUL·MISS·EARLY8 = miss ("앗! 파울")      GROUP·POCKET(1개)·START = good ("3번 IN!")
-##        POCKET 2연속 이상·브레이크에서 넣음·LAST = great     EIGHT_BALL·RUN_OUT·BREAK_RUN = legend
+##        POCKET 2연속 이상·LAST = great     EIGHT_BALL·RUN_OUT·PERFECT = legend
 ##        SCORECARD = 홀 스코어카드   CHAMPION = 우승 화면
 ## 공이 사람 칸으로 날아가는 그림만 이 층(CanvasLayer)이 직접 그려요.
 
 const DURATIONS := {"GROUP": 1.4, "POCKET": 0.9, "FOUL": 1.5, "MISS": 1.1, "EARLY8": 1.6,
-	"EIGHT_BALL": 2.6, "START": 2.2, "RUN_OUT": 3.2, "BREAK_RUN": 3.4, "LAST": 1.9,
+	"EIGHT_BALL": 2.6, "START": 2.2, "RUN_OUT": 3.2, "PERFECT": 3.4, "LAST": 1.9,
 	"SCORECARD": 6.0, "CHAMPION": 4.5, "NEXT_HOLE": 0.05}
 const GOLD := Color(1.0, 0.85, 0.3)
 const RED := Color(1.0, 0.25, 0.25)
@@ -159,8 +159,6 @@ func describe(entry: Dictionary) -> Dictionary:
 			var ball: int = int(data.get("ball", 0))
 			if streak >= 2:
 				return {"tier": "great", "text": "%d연속!" % streak, "sub": "%d번 IN!" % ball}
-			if bool(data.get("broke", false)):
-				return {"tier": "great", "text": "%d번 IN!" % ball, "sub": "브레이크에서 들어갔어요"}
 			return {"tier": "good", "text": "%d번 IN!" % ball, "sub": ""}
 		"FOUL":
 			var next: int = int(data.get("next", -1))
@@ -171,15 +169,15 @@ func describe(entry: Dictionary) -> Dictionary:
 		"MISS":
 			return {"tier": "miss", "text": "앗! 아쉬워요", "sub": ""}
 		"START":
-			return {"tier": "good", "text": "GAME START!", "sub": "첫 브레이크는 %s!" % who}
+			return {"tier": "good", "text": "GAME START!", "sub": "첫 공은 %s!" % who}
 		"EARLY8":
 			return {"tier": "miss", "text": "앗! 8번 일찍", "sub": "%s 탈락" % who}
 		"EIGHT_BALL":
 			return {"tier": "legend", "text": "8 BALL!", "sub": "%s 홀 승리" % who}
 		"RUN_OUT":
 			return {"tier": "legend", "text": "RUN OUT!", "sub": "%s 한 차례에 끝!" % who}
-		"BREAK_RUN":
-			return {"tier": "legend", "text": "BREAK & RUN!", "sub": "%s 브레이크부터 8번까지!" % who}
+		"PERFECT":
+			return {"tier": "legend", "text": "PERFECT!", "sub": "%s 첫 공부터 8번까지!" % who}
 		"LAST":
 			return {"tier": "great", "text": "홀 승리!", "sub": "%s만 남았어요" % who}
 		"SCORECARD", "CHAMPION":

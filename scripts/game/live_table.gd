@@ -147,13 +147,23 @@ func _draw() -> void:
 		var ball_mm: Vector2 = game.balls[n]
 		var c: Vector2 = origin + ball_mm * s + Vector2(0, -float(look.get("drop", 0.0)) * s)
 		draw_circle(c + Vector2(r_px * 0.15, r_px * 0.2), r_px * 1.02, Color(0, 0, 0, 0.3))
-		BallArt.draw(self, n, c, r_px * float(look.get("grow", 1.0)), float(look.get("alpha", 1.0)), Callable(), 1.0)
+		BallArt.draw(self, n, c, r_px * float(look.get("grow", 1.0)), float(look.get("alpha", 1.0)), Callable(), 1.0, _number_fix(), _base())
 	# 넣은 공이 포켓으로 굴러 들어가요
 	for sink in _sinking:
 		var k: float = clampf(sink["t"] / SINK_SECONDS, 0.0, 1.0)
 		var at: Vector2 = origin + (sink["from"] as Vector2).lerp(sink["to"], k * k) * s
-		BallArt.draw(self, sink["n"], at, r_px * (1.0 - 0.45 * k), 1.0 - 0.5 * k * k, Callable(), 1.0)
+		BallArt.draw(self, sink["n"], at, r_px * (1.0 - 0.45 * k), 1.0 - 0.5 * k * k, Callable(), 1.0, _number_fix(), _base())
 	_draw_golf_ball(origin, s)
+
+
+## 당구대를 180도 돌려 그릴 때의 판 변환 (draw_set_transform(size, PI) 과 같아요)
+func _base() -> Transform2D:
+	return Transform2D(PI, size) if rotated else Transform2D.IDENTITY
+
+
+## 숫자 글자만 거꾸로 안 되게: 판이 180도 돌면 숫자를 180도 더 돌려 화면에서 바로 세워요
+func _number_fix() -> float:
+	return PI if rotated else 0.0
 
 
 ## 골프공의 꼬리와 흰 공

@@ -3,6 +3,7 @@ extends MatGame
 ## 포켓볼 퍼팅: 매트에 당구대와 세모 랙 15개를 그리고, 공이 멈춘 자리가 어느 당구공인지 판정해요.
 ## 단계 3: 8볼 규칙(종류·차례·파울·8번·9홀 점수)을 EightBallRules / PoolMatch 로 붙였어요.
 ## 이 파일은 "그리기 + 규칙 결과를 글자와 움직임으로 바꾸기" 를 맡아요.
+## 흩어지기(브레이크)는 없어요. 세모 랙 15개는 홀 내내 그 자리에 있고, 멈춘 자리의 공만 포켓으로 빠져요.
 
 ## 모니터에 알릴 일이 생겼어요. text 가 비어 있지 않으면 결과 글자로 보여 줘요.
 signal monitor_changed(text: String)
@@ -10,7 +11,7 @@ signal monitor_changed(text: String)
 signal effect(kind: String, data: Dictionary)
 ## 소리를 내 달라고 알려요. 소리는 단계 7 에서 연결해요 (지금은 아무도 안 들어요).
 signal sfx_requested(sfx_name: String)
-## 캐릭터 멘트를 해 달라고 알려요 (when: break group_solid group_stripe pocket combo foul free_ball miss eight_ready early8 hole_win run_out champion turn)
+## 캐릭터 멘트를 해 달라고 알려요 (when: group_solid group_stripe pocket combo foul free_ball miss eight_ready early8 hole_win run_out champion turn)
 signal voice_requested(when: String, player: int)
 
 ## 진짜 당구공 색 (1~7, 8). 9~15 는 1~7 과 같은 색 + 흰 띠.
@@ -18,16 +19,12 @@ const BALL_COLORS := BallArt.COLORS
 const FELT_COLOR := Color(0.03, 0.27, 0.12)
 const LINE_COLOR := Color.WHITE
 const CIRCLE_POINTS := 40
-const SCATTER_SECONDS := 1.0
 const SINK_SECONDS := 0.6
 const X_SECONDS := 1.5
 ## 랙 놓기 연출 (볼링 핀 등장처럼): 공이 위에서 하나씩 떨어져 "딱" 놓여요
 const RACK_GAP := 0.12
 const RACK_FALL := 0.32
 const RACK_DROP_MM := 420.0
-## 숫자 칸 (흰 동그라미) 크기: 공 반지름의 이만큼
-const NUMBER_DISC := 0.52
-const NUMBER_COLOR := Color(0.07, 0.07, 0.1)
 ## 가짜 볼트래커(tools/mock_golf_tracker.py)가 읽는 공 자리 파일 이름
 const MOCK_FILE := "mock_balls.json"
 const GROUP_NAMES := {"NONE": "아직", "SOLID": "색깔공", "STRIPE": "띠공"}
@@ -51,10 +48,6 @@ var scorecard_seconds := 8.0
 var settings := PocketSettings.new()
 ## 마지막으로 멈춘 자리 (mm). 다음 공까지 흰 점으로 남겨요.
 var last_stop := Vector2.INF
-## 시험용: 0보다 크면 브레이크 때 이 씨앗을 써요 (아니면 무작위)
-var forced_seed := 0
-## 시험용: null 이 아니면 브레이크로 들어갈 공 목록 (들어간 순서)을 이걸로 정해요
-var forced_break: Variant = null
 ## 혼자 칠 때 9홀 총 타수 최고 기록 (0 = 아직 없음)
 var best_solo := 0
 ## 마지막 홀의 승자들 (스코어카드 글자용)
@@ -65,15 +58,8 @@ var pocketed_by_player: Array = []
 var rules: EightBallRules:
 	get:
 		return game_match.rules
-var broken: bool:
-	get:
-		return game_match.rules.broken
 
-var _rng := RandomNumberGenerator.new()
 ## 공이 움직이는 연출 (아래는 그림용이고 판정에는 안 써요)
-var _scatter_from: Dictionary = {}
-var _scatter_t := 1.0
-var _ghosts: Dictionary = {}    ## 흩어지는 동안 보이다가 곧 포켓으로 들어갈 공 (번호 -> 자리)
 var _sinking: Dictionary = {}   ## 포켓으로 굴러가는 공 (번호 -> {from, to, k})
 var _tweens: Array[Tween] = []
 var _phase_tween: Tween
@@ -87,12 +73,8 @@ var _intro_landed := 0
 var _intro_announce := false
 ## 방금 친 사람 (규칙이 차례를 넘기기 전에 기억해 둬요)
 var _shooter := 0
-## 매트 연출 목록 (흰 물결, 번쩍, X, 반짝, 테두리 깜빡). t 가 0보다 작으면 아직 시작 전 (기다리는 중)
+## 매트 연출 목록 (번쩍, X, 반짝, 테두리 깜빡). t 가 0보다 작으면 아직 시작 전 (기다리는 중)
 var _fx: Array[Dictionary] = []
-
-
-func _init() -> void:
-	_rng.randomize()
 
 
 func _ready() -> void:
@@ -126,7 +108,7 @@ func _apply_rule_options() -> void:
 	rules.free_anywhere = settings.free_anywhere()
 
 
-## 설정 하나를 바꿔요 (F2 설정 화면). 난이도는 브레이크 전이면 바로, 홀 도중이면 다음 홀부터.
+## 설정 하나를 바꿔요 (F2 설정 화면). 난이도는 홀 첫 공을 치기 전이면 바로, 홀 도중이면 다음 홀부터.
 func set_setting(key: String, value: int) -> void:
 	if not settings.set_value(key, value):
 		return
@@ -143,7 +125,7 @@ func _settings_changed(key: String) -> void:
 	_apply_rule_options()
 	var note := ""
 	if key == "difficulty":
-		if phase == "PLAY" and not rules.broken:
+		if phase == "PLAY" and _fresh_rack():
 			_new_rack()
 			note = "공 크기가 바뀌었어요 (%s)" % PocketSettings.DIFFICULTIES[settings.difficulty]["name"]
 		else:
@@ -157,6 +139,11 @@ func settings_text() -> String:
 	return settings.summary()
 
 
+## 아직 한 공도 안 쳤고 안 맞힌 새 랙인지 (난이도를 바로 바꿔도 되는 때)
+func _fresh_rack() -> bool:
+	return pocketed.is_empty() and rules.shots.all(func(n): return n == 0)
+
+
 func relayout() -> void:
 	var mat := mapping.mat_mm if mapping != null else PoolTable.REF_MAT
 	if mat != _mat_seen:
@@ -164,7 +151,7 @@ func relayout() -> void:
 	queue_redraw()
 
 
-## 소리 자리 (단계 7 에서 ElevenLabs 효과음을 연결해요): "break" "pocket" "foul" "miss" "win" "group"
+## 소리 자리 (단계 7 에서 ElevenLabs 효과음을 연결해요): "pocket" "foul" "miss" "win" "group"
 func play_sfx(sfx_name: String) -> void:
 	sfx_requested.emit(sfx_name)
 
@@ -179,7 +166,7 @@ func start_game(ids: Array) -> void:
 	reset()
 	play_sfx("start")
 	_play_rack_intro(true)
-	monitor_changed.emit("%s 부터 브레이크! 공을 쳐 주세요" % name_of(0))
+	monitor_changed.emit("%s 부터 첫 공! 공을 쳐 주세요" % name_of(0))
 
 
 func _new_rack() -> void:
@@ -245,9 +232,6 @@ func _stop_animations() -> void:
 		if tween.is_valid():
 			tween.kill()
 	_tweens.clear()
-	_scatter_from.clear()
-	_scatter_t = 1.0
-	_ghosts.clear()
 	_sinking.clear()
 
 
@@ -286,25 +270,11 @@ func ball_stopped(_point: Vector2, mm: Vector2) -> Dictionary:
 	var n := table.hit_test(mm, balls)
 	if kind == "" and n == -1:
 		kind = "OUT"
-	var events: Array
-	var broke := false
-	if kind != "":
-		events = rules.shot(0, kind)
-	elif not rules.broken:
-		var area := table.rack_area()
-		var legal: bool = n > 0 or mm.distance_to(area["center"]) <= area["radius"]
-		var numbers: Array = balls.keys()
-		numbers.sort()
-		var going: Array = forced_break if forced_break != null else rules.roll_break(_rng, numbers, legal)
-		events = rules.break_shot(legal, going)
-		_scatter_for(events)
-		broke = true
-	else:
-		events = rules.shot(n, "")
-		for e in events:
-			if e["type"] == "POCKET":
-				_pocket(e["ball"], e["player"])
-	return _finish_events(events, broke)
+	var events: Array = rules.shot(0 if kind != "" else n, kind)
+	for e in events:
+		if e["type"] == "POCKET":
+			_pocket(e["ball"], e["player"])
+	return _finish_events(events)
 
 
 func ball_lost() -> Dictionary:
@@ -313,21 +283,13 @@ func ball_lost() -> Dictionary:
 	_snap_animations()
 	_shooter = rules.current
 	var events := rules.shot(0, "LOST")
-	return _finish_events(events, false)
+	return _finish_events(events)
 
 
 ## 규칙 이벤트 -> 모니터 글자와 홀 끝 처리
-func _finish_events(events: Array, broke: bool) -> Dictionary:
+func _finish_events(events: Array) -> Dictionary:
 	var lines: PackedStringArray = []
 	var hit := false
-	var pocket_count := 0
-	for e in events:
-		if e["type"] == "POCKET" and e["ball"] != 8:
-			pocket_count += 1
-	if broke:
-		var legal_text := "브레이크! 공이 흩어졌어요"
-		lines.append(legal_text + (" (포켓에 %d개)" % pocket_count if pocket_count > 0 else " (들어간 공 없음)"))
-		hit = true
 	var winner := -1
 	var failed := false
 	var streak_stop := false
@@ -341,7 +303,7 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 				if e["ball"] == 8:
 					lines.append("8번! %s 홀 승리" % name_of(p) if player_count > 1 else "8번! 홀 끝")
 					hit = true
-				elif not broke:
+				else:
 					lines.append("%d번 들어감!" % e["ball"] + ("" if streak_stop else " 계속"))
 					hit = true
 			"GROUP_SET":
@@ -361,11 +323,8 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 				if not (e["player"] == rules.current and lines.size() > 0 and lines[-1].begins_with("→")):
 					lines.append("→ %s 차례" % name_of(e["player"]))
 			"ELIMINATED":
-				if e["reason"] == "EARLY_EIGHT":
-					_show_x()
-					lines.append("8번 일찍… %s 탈락" % name_of(p))
-				else:
-					lines.append("앗, 브레이크에 8번이! %s 탈락" % name_of(p))
+				_show_x()
+				lines.append("8번 일찍… %s 탈락" % name_of(p))
 			"HOLE_WIN":
 				winner = p
 				if lines.is_empty() or not lines[-1].begins_with("8번!"):
@@ -375,7 +334,7 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 				_show_x()
 				lines.append("8번 일찍… 다시 해 보세요")
 	_save_balls()
-	_emit_effects(events, broke)
+	_emit_effects(events)
 	monitor_changed.emit("")
 	if winner >= 0:
 		_end_hole(winner)
@@ -385,15 +344,15 @@ func _finish_events(events: Array, broke: bool) -> Dictionary:
 
 
 ## 규칙 이벤트 -> 모니터 연출(줄 세우기) + 매트 연출 + 소리 자리
-func _emit_effects(events: Array, broke: bool) -> void:
+func _emit_effects(events: Array) -> void:
 	var win_kind := ""
 	var eight_in := false
 	var free_next := -1
 	for e in events:
 		if e["type"] == "RUN_OUT":
 			win_kind = "RUN_OUT"
-		elif e["type"] == "BREAK_AND_RUN":
-			win_kind = "BREAK_RUN"
+		elif e["type"] == "PERFECT":
+			win_kind = "PERFECT"
 		elif e["type"] == "POCKET" and e["ball"] == 8:
 			eight_in = true
 		elif e["type"] == "FREE_BALL":
@@ -401,10 +360,6 @@ func _emit_effects(events: Array, broke: bool) -> void:
 	var pocket_voiced := false
 	var miss_player := -1
 	var voiced_other := false
-	if broke:
-		play_sfx("break")
-		voice_requested.emit("break", _shooter)
-		pocket_voiced = true  # 브레이크 때는 "들어갔다" 멘트를 따로 안 해요
 	for e in events:
 		var p: int = e.get("player", 0)
 		match e["type"]:
@@ -417,7 +372,7 @@ func _emit_effects(events: Array, broke: bool) -> void:
 			"POCKET":
 				if e["ball"] != 8:
 					var streak: int = e.get("streak", 0)
-					effect.emit("POCKET", {"player": p, "ball": e["ball"], "streak": streak, "broke": broke})
+					effect.emit("POCKET", {"player": p, "ball": e["ball"], "streak": streak})
 					play_sfx("pocket")
 					if not pocket_voiced and not voiced_other:
 						pocket_voiced = true
@@ -442,7 +397,7 @@ func _emit_effects(events: Array, broke: bool) -> void:
 				voice_requested.emit("miss", p)
 				miss_player = p
 			"ELIMINATED":
-				effect.emit("EARLY8", {"player": p, "break": e.get("reason", "") == "BREAK_EIGHT"})
+				effect.emit("EARLY8", {"player": p})
 				voice_requested.emit("early8", p)
 			"TURN":
 				if miss_player >= 0 and e["player"] != miss_player and winner_of(events) < 0:
@@ -450,7 +405,7 @@ func _emit_effects(events: Array, broke: bool) -> void:
 			"HOLE_WIN":
 				var kind := win_kind if win_kind != "" else ("EIGHT_BALL" if eight_in else "LAST")
 				effect.emit(kind, {"player": p})
-				if kind == "RUN_OUT" or kind == "BREAK_RUN":
+				if kind == "RUN_OUT" or kind == "PERFECT":
 					play_sfx("runout")
 					voice_requested.emit("run_out", p)
 				else:
@@ -520,7 +475,7 @@ func _after_scorecard() -> void:
 		voice_requested.emit("hole_%d" % game_match.hole, -1)
 		_play_rack_intro(false)
 	queue_redraw()
-	monitor_changed.emit("%s" % ("게임이 끝났어요! R 로 다시 시작" if phase == "DONE" else "%d번째 홀! %s 부터 브레이크" % [game_match.hole, name_of(rules.current)]))
+	monitor_changed.emit("%s" % ("게임이 끝났어요! R 로 다시 시작" if phase == "DONE" else "%d번째 홀! %s 부터 첫 공" % [game_match.hole, name_of(rules.current)]))
 
 
 ## 홀 스코어카드 표 데이터 (하네스 ResultCards.show_card 모양)
@@ -567,53 +522,6 @@ func _retry_hole() -> void:
 
 
 # ---------- 공 움직임 ----------
-
-## 브레이크: 15개가 흩어지고, 들어간 공은 포켓으로. 8번이 들어갔으면 빈 자리에 다시 놓아요.
-func _scatter_for(events: Array) -> void:
-	var seed_value := forced_seed if forced_seed > 0 else _rng.randi()
-	var numbers: Array = balls.keys()
-	numbers.sort()
-	var target := table.scatter_positions(seed_value, numbers)
-	_add_fx("wave", table.rack_area()["center"], SCATTER_SECONDS)
-	_scatter_from = balls.duplicate()
-	var going: Array = []
-	var respot := false
-	for e in events:
-		if e["type"] == "POCKET" and e["ball"] != 8:
-			going.append(e["ball"])
-		elif e["type"] == "RESPOT_EIGHT":
-			respot = true
-	balls = target.duplicate()
-	for n in going:
-		_ghosts[n] = balls[n]
-		_add_fx("flash", table.nearest_pocket(balls[n]), 0.5, SCATTER_SECONDS + SINK_SECONDS - 0.1)
-		balls.erase(n)
-		pocketed.append(n)
-		_count_pocket(events, n)
-	if respot:
-		var others := balls.duplicate()
-		others.erase(8)
-		var table_rect := table.table_rect()
-		balls[8] = table.free_spot(table_rect.get_center(), others)
-	_save_balls()
-	_scatter_t = 0.0
-	var tween := create_tween()
-	_tweens.append(tween)
-	tween.tween_method(func(t: float): _scatter_t = t; queue_redraw(), 0.0, 1.0, SCATTER_SECONDS)
-	tween.tween_callback(func():
-		_scatter_from.clear()
-		for n in going:
-			if _ghosts.has(n):
-				_start_sink(n, _ghosts[n], false)
-		_ghosts.clear())
-
-
-func _count_pocket(events: Array, ball: int) -> void:
-	for e in events:
-		if e["type"] == "POCKET" and e["ball"] == ball and e["player"] < pockets_by_player.size():
-			pockets_by_player[e["player"]] += 1
-			pocketed_by_player[e["player"]].append(ball)
-
 
 ## 맞힌 공을 당구대에서 빼고, 가장 가까운 포켓으로 굴려요
 func _pocket(n: int, player: int) -> void:
@@ -673,7 +581,7 @@ func _process(delta: float) -> void:
 		if _intro_landed >= _intro_order.size():
 			_finish_intro()
 		dirty = true
-	if phase == "PLAY" and rules.broken and visible:
+	if phase == "PLAY" and visible:
 		_pulse += delta
 		dirty = true
 	if not _fx.is_empty():
@@ -710,13 +618,11 @@ func status_bbcode() -> String:
 	var lines: PackedStringArray = []
 	lines.append("[center][font_size=30]홀 %d / %d[/font_size][/center]" % [m.hole, PoolMatch.HOLES])
 	var cur := rules.current
-	var turn := "%s [font_size=46][color=#ffd24a]%s 차례[/color][/font_size]" % [face_bbcode(cur, 84, "happy" if rules.broken else "idle"), name_of(cur)]
+	var turn := "%s [font_size=46][color=#ffd24a]%s 차례[/color][/font_size]" % [face_bbcode(cur, 84), name_of(cur)]
 	if player_count == 1:
 		turn = "%s [font_size=46][color=#ffd24a]%s · %d번째 샷[/color][/font_size]" % [face_bbcode(cur, 84), name_of(cur), rules.shots[0] + 1]
 	if rules.free_ball:
 		turn += "  [font_size=36]★프리볼 (아무 데나)[/font_size]" if rules.free_anywhere else "  [font_size=36]★프리볼[/font_size]"
-	if not rules.broken:
-		turn += "  [font_size=36](브레이크!)[/font_size]"
 	lines.append("[center]%s[/center]" % turn)
 	for i in player_count:
 		var group := String(GROUP_NAMES[rules.groups[i]])
@@ -772,14 +678,12 @@ func _save_balls() -> void:
 	var positions := {}
 	for n in balls:
 		positions[str(n)] = [snappedf(balls[n].x, 0.1), snappedf(balls[n].y, 0.1)]
-	var area := table.rack_area()
 	var rect := table.table_rect()
 	var data := {
-		"balls": positions, "broken": broken, "pocketed": pocketed,
+		"balls": positions, "pocketed": pocketed,
 		"mat": [table.mat_mm.x, table.mat_mm.y],
 		"table": [rect.position.x, rect.position.y, rect.size.x, rect.size.y],
-		"hit_distance": table.hit_distance(),
-		"rack": {"center": [area["center"].x, area["center"].y], "radius": area["radius"]}}
+		"hit_distance": table.hit_distance()}
 	var file := FileAccess.open(SettingsStore.location().path_join(MOCK_FILE), FileAccess.WRITE)
 	if file == null:
 		return
@@ -799,9 +703,7 @@ func _draw() -> void:
 		var look := _intro_look(n)
 		if not look["show"]:
 			continue
-		_draw_ball(n, _shown_pos(n, balls[n]) - Vector2(0, look["drop"]), look["grow"], look["alpha"])
-	for n in _ghosts:
-		_draw_ball(n, _shown_pos(n, _ghosts[n]))
+		_draw_ball(n, balls[n] - Vector2(0, look["drop"]), look["grow"], look["alpha"])
 	for n in _sinking:
 		var sink: Dictionary = _sinking[n]
 		var k: float = sink["k"]
@@ -815,11 +717,11 @@ func _draw() -> void:
 
 ## 지금 사람이 노릴 수 있는 공 둘레의 숨 쉬는 흰 고리, 8번 일찍 X, 프리볼 별
 func _draw_hints() -> void:
-	if phase == "PLAY" and rules.broken and _scatter_from.is_empty():
+	if phase == "PLAY" and not is_intro_running():
 		var breath := 0.5 + 0.5 * sin(_pulse * 4.0)
 		for n in rules.playable_balls():
 			if balls.has(n):
-				var ring := _circle_mm(balls[n], table.ball_radius * (1.2 + 0.12 * breath))
+				var ring := _circle_mm(balls[n], table.ball_radius * (1.07 + 0.08 * breath))
 				var line := PackedVector2Array()
 				for p in ring:
 					line.append(_px(p))
@@ -860,7 +762,7 @@ func _ring_px(center_mm: Vector2, r_mm: float, color: Color, width: float) -> vo
 	draw_polyline(line, color, width)
 
 
-## 매트 연출: 흰 물결(브레이크), 포켓 번쩍, 파울 X, 종류 반짝, 승리 테두리 깜빡 (모두 흰색, 글자 없음)
+## 매트 연출: 포켓 번쩍, 파울 X, 종류 반짝, 승리 테두리 깜빡 (모두 흰색, 글자 없음)
 func _draw_fx() -> void:
 	for f in _fx:
 		if f["t"] < 0.0:
@@ -868,9 +770,6 @@ func _draw_fx() -> void:
 		var k: float = f["t"] / f["dur"]
 		var fade := 1.0 - k
 		match f["kind"]:
-			"wave":
-				_ring_px(f["pos"], lerpf(120.0, 1800.0, k), Color(1, 1, 1, 0.85 * fade), 10.0)
-				_ring_px(f["pos"], lerpf(60.0, 1400.0, k), Color(1, 1, 1, 0.5 * fade), 6.0)
 			"flash":
 				var r := lerpf(PoolTable.POCKET_DIAMETER * 0.6, PoolTable.POCKET_DIAMETER * 1.6, k)
 				_ring_px(f["pos"], r, Color(1, 1, 1, fade), 14.0)
@@ -905,14 +804,6 @@ func _draw_star(center: Vector2, outer: float) -> void:
 	draw_polyline(star, LINE_COLOR, 8.0)
 
 
-## 흩어지는 동안에는 처음 자리에서 새 자리로 움직이는 중간 자리
-func _shown_pos(n: int, target: Vector2) -> Vector2:
-	if _scatter_from.has(n):
-		var eased := 1.0 - (1.0 - _scatter_t) * (1.0 - _scatter_t)
-		return _scatter_from[n].lerp(target, eased)
-	return target
-
-
 func _px(mm: Vector2) -> Vector2:
 	return mapping.mm_to_pixel(mm)
 
@@ -938,7 +829,14 @@ func _draw_table() -> void:
 func _draw_ball(n: int, center: Vector2, grow := 1.0, alpha := 1.0) -> void:
 	var r := table.ball_radius * grow
 	var px_per_mm := mapping.mm_size_to_pixel(center, Vector2(1000, 1000)).y / 1000.0
-	BallArt.draw(self, n, center, r, alpha, _px, px_per_mm)
+	BallArt.draw(self, n, center, r, alpha, _px, px_per_mm, settings.number_radians(auto_number_degrees()))
+
+
+## 자동 모드일 때 매트 숫자 각도: 출발 원에서 당구대 가운데(세모 쪽)를 보는 사람 눈에 바로 서는 방향
+func auto_number_degrees() -> int:
+	var start := mapping.start_circle() if mapping != null else Vector3.ZERO
+	var target := table.table_rect().get_center()
+	return PocketSettings.auto_degrees_for(Vector2(start.x, start.y), target)
 
 
 ## 공 번호 글자 크기 (BallArt 로 옮겼어요. 시험은 이 이름을 그대로 써요)

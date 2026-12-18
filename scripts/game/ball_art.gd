@@ -21,7 +21,9 @@ static func color_of(n: int) -> Color:
 
 ## canvas 에 n 번 공을 그려요. center 와 r 은 "그리는 자리 단위"(매트는 mm, 모니터는 픽셀),
 ## to_px 는 그 단위를 화면 픽셀로 바꾸는 함수 (모니터는 빈 Callable = 그대로), px_per_unit 은 단위 하나가 몇 픽셀인지.
-static func draw(canvas: CanvasItem, n: int, center: Vector2, r: float, alpha: float, to_px: Callable, px_per_unit: float) -> void:
+## number_angle = 공 번호 숫자만 시계 방향으로 돌리는 각도 (라디안). 공 그림은 안 돌아요.
+## canvas_base = 그리는 판이 이미 돌아가 있으면 그 변환 (작은 당구대가 180도 돌 때). 숫자를 다 그린 뒤 이 변환으로 되돌려요.
+static func draw(canvas: CanvasItem, n: int, center: Vector2, r: float, alpha: float, to_px: Callable, px_per_unit: float, number_angle := 0.0, canvas_base := Transform2D.IDENTITY) -> void:
 	var base := color_of(n)
 	var rim := r * (0.16 if n == 8 else 0.08)
 	_poly(canvas, _circle(center, r), _fade(WHITE, alpha), to_px)
@@ -41,8 +43,15 @@ static func draw(canvas: CanvasItem, n: int, center: Vector2, r: float, alpha: f
 	var text := str(n)
 	var font_size: int = layout["font_px"]
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var at := _map(center, to_px) + Vector2(-text_size.x / 2.0, font.get_ascent(font_size) - text_size.y / 2.0)
-	canvas.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _fade(NUMBER_COLOR, alpha))
+	var offset := Vector2(-text_size.x / 2.0, font.get_ascent(font_size) - text_size.y / 2.0)
+	var color := _fade(NUMBER_COLOR, alpha)
+	if is_zero_approx(number_angle):
+		canvas.draw_string(font, _map(center, to_px) + offset, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+		return
+	# 숫자만 공 가운데를 기준으로 돌려 그려요 (다 그린 뒤 원래대로 되돌려요)
+	canvas.draw_set_transform_matrix(canvas_base * Transform2D(number_angle, _map(center, to_px)))
+	canvas.draw_string(font, offset, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	canvas.draw_set_transform_matrix(canvas_base)
 
 
 ## 공 번호 글자 크기: 흰 동그라미(지름 disc_px) 안에 한 자리·두 자리 모두 들어가게 (최소 10px)

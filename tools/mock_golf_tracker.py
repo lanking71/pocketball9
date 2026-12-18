@@ -7,7 +7,7 @@
 실행:  python tools/mock_golf_tracker.py
 입력 예 (포켓볼 퍼팅):
   b1 ~ b15     → 그 공 위에 멈춤 (게임이 저장한 mock_balls.json 에서 공 자리를 읽어요)
-  break        → 랙 영역(1번 공 앞쪽)에 멈춤 → 공이 흩어져요
+  break        → b1 과 같아요 (흩어지기는 없어졌어요. 예전 이름만 남겼어요)
   miss         → 당구대 안 빈 곳에 멈춤
   out          → 당구대 밖(매트 안)에 멈춤
   lost         → 매트 밖으로 나감 (LOST)
@@ -72,17 +72,13 @@ def spot_for(command: str, data: dict):
     table = data["table"]
     tx, ty, tw, th = table
     balls = {int(k): v for k, v in data["balls"].items()}
+    if command == "break":
+        command = "b1"  # 흩어지기가 없어서 b1 과 같아요
     if command.startswith("b") and command[1:].isdigit():
         n = int(command[1:])
         if n not in balls:
             return None, f"{n}번 공은 없는 공이에요 (이미 들어갔어요)"
         return tuple(balls[n]), ""
-    if command == "break":
-        if data["broken"]:
-            return None, "이미 흩어졌어요 (게임에서 R 키로 처음부터)"
-        if 1 in balls:
-            return (balls[1][0] - 100.0, balls[1][1]), ""  # 1번 공 바로 앞쪽
-        return tuple(data["rack"]["center"]), ""
     if command == "miss":
         reach = data["hit_distance"] + 60.0
         y_mid = ty + th / 2
@@ -243,7 +239,7 @@ def is_number(text: str) -> bool:
 
 
 HELP = """  b1 ~ b15 : 그 공 위에 멈춤 (이미 들어간 공은 "없는 공")
-  break    : 랙 영역(1번 공 앞쪽)에 멈춤 → 공이 흩어져요
+  break    : b1 과 같아요 (흩어지기는 없어졌어요)
   miss     : 당구대 안 빈 곳에 멈춤
   out      : 당구대 밖(매트 안)에 멈춤
   lost     : 매트 밖으로 나감 (LOST)

@@ -1,7 +1,7 @@
 extends SceneTree
-## 재현 시험: 첫 공을 치기 전에 온 볼트래커 RESULT 가 브레이크로 세어지던 문제 (가짜 볼트래커 tools/mock_golf_tracker.py 와 같은 줄 모양).
-## 가짜 볼트래커의 break 는 INIT → ARMED → TRACK START → STATUS TRACKING… → RESULT 를 3초쯤 걸려 보내요.
-## 처음 메뉴에서 break 를 치고 바로 "게임 시작"을 누르면 그 RESULT 가 시작 직후에 도착해요.
+## 재현 시험: 첫 공을 치기 전에 온 볼트래커 RESULT 가 친 공으로 세어지던 문제 (가짜 볼트래커 tools/mock_golf_tracker.py 와 같은 줄 모양).
+## 가짜 볼트래커의 b1 같은 명령은 INIT → ARMED → TRACK START → STATUS TRACKING… → RESULT 를 3초쯤 걸려 보내요.
+## 처음 메뉴에서 공을 치고 바로 "게임 시작"을 누르면 그 RESULT 가 시작 직후에 도착해요.
 ## 실행: godot --headless -s res://tests/test_early_result.gd
 
 var passed := 0
@@ -56,7 +56,7 @@ func _run() -> void:
 	main.setup.toggle("penguin")
 	main.setup.toggle("seal")
 
-	# 1) 처음 메뉴에서 break 를 쳤는데 게임 시작 직후에 RESULT 가 도착
+	# 1) 처음 메뉴에서 공을 쳤는데 게임 시작 직후에 RESULT 가 도착
 	putt_lines(Vector2(1200, 500))  # 처음 메뉴에서 굴림 시작
 	check(not main._track_live, "처음 메뉴에서 시작한 굴림은 친 공이 아니에요")
 	main.setup.start()
@@ -64,7 +64,7 @@ func _run() -> void:
 	check(game.is_intro_running(), "시작 연출 중이에요")
 	var rack_before: Dictionary = game.balls.duplicate()
 	result_line(Vector2(1200, 500))
-	check(not game.rules.broken and game.balls == rack_before, "시작 직후 도착한 RESULT 는 브레이크가 아니에요 (공이 안 흩어져요)")
+	check(_shots(game) == 0 and game.balls == rack_before, "시작 직후 도착한 RESULT 는 친 공이 아니에요 (공이 그대로예요)")
 	check(game.is_intro_running(), "시작 연출도 안 끊겨요")
 
 	# 2) 시작 연출 중에 시작한 굴림 + 연출이 끝난 뒤 도착한 RESULT
@@ -72,24 +72,24 @@ func _run() -> void:
 	await create_timer(3.2).timeout
 	check(not game.is_intro_running(), "연출이 끝났어요")
 	result_line(Vector2(1200, 500))
-	check(not game.rules.broken, "연출 중에 시작한 굴림의 RESULT 는 버려요")
+	check(_shots(game) == 0, "연출 중에 시작한 굴림의 RESULT 는 버려요")
 
 	# 3) 굴림(TRACK START) 없이 온 RESULT
 	putt_lines(Vector2(1200, 500), false)
 	result_line(Vector2(1200, 500))
-	check(not game.rules.broken, "TRACK START 없이 온 RESULT 는 버려요")
+	check(_shots(game) == 0, "TRACK START 없이 온 RESULT 는 버려요")
 
 	# 4) 출발 원 안에서 멈춘 공은 친 것으로 안 세요
 	putt_lines(Vector2(360, 520))
 	check(main._track_live, "연출이 끝난 뒤 시작한 굴림은 받아요")
 	result_line(Vector2(360, 520))
-	check(not game.rules.broken, "출발 원 안에서 멈춘 공은 친 걸로 안 세요")
+	check(_shots(game) == 0, "출발 원 안에서 멈춘 공은 친 걸로 안 세요")
 
 	# 5) 진짜 친 공: 준비됨 → 굴림 시작 → RESULT
 	putt_lines(Vector2(1200, 500))
 	check(main._track_live, "진짜 굴림은 받아요")
 	result_line(Vector2(1200, 500))
-	check(game.rules.broken, "굴림 뒤에 온 RESULT 는 브레이크로 받아요")
+	check(_shots(game) > 0, "굴림 뒤에 온 RESULT 는 친 공으로 받아요")
 
 	# 6) 남은 신호 줄 비우기: 새 홀·처음부터 때 TRACKING 점과 굴림 표시가 비워져요
 	putt_lines(Vector2(900, 400))
@@ -104,8 +104,16 @@ func _run() -> void:
 	main._on_setup_start(2, ["penguin", "seal"])
 	line({"cmd": "TRACK", "event": "START", "ts": 3})
 	result_line(Vector2(2995, 300), "LOST")
-	check(not game.rules.broken, "시작 연출 중 시작한 굴림의 LOST 도 버려요")
+	check(_shots(game) == 0, "시작 연출 중 시작한 굴림의 LOST 도 버려요")
 	print("통과 %d개, 실패 %d개" % [passed, failed])
 	if failed == 0:
 		print("모두 통과!")
 	quit(1 if failed > 0 else 0)
+
+
+## 지금까지 친 횟수 (모든 사람 합)
+func _shots(game: PocketballGame) -> int:
+	var total := 0
+	for n in game.rules.shots:
+		total += n
+	return total

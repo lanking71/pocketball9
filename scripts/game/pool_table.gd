@@ -16,10 +16,10 @@ const REF_MAT := Vector2(4420, 1920)
 const REF_TABLE := Rect2(900, 100, 3420, 1720)  # x 900~4320, y 100~1820
 ## 랙 맨 뒷줄이 당구대 오른쪽 끝에서 이만큼 안쪽 (mm)
 const RACK_BACK_GAP := 100.0
-## 흩어질 때 지킬 거리들 (mm)
-const SCATTER_EXTRA_GAP := 20.0
-const SCATTER_POCKET_DISTANCE := 250.0
-const SCATTER_START_EDGE_DISTANCE := 400.0
+## 세모 랙 공이 당구대 테두리 흰 선 안쪽에서 최소한 떨어질 거리 (mm)
+const RACK_EDGE_GAP := 30.0
+## 세모 랙 공 가장자리와 포켓 가장자리 사이 최소 틈 (mm)
+const RACK_POCKET_GAP := 5.0
 
 ## 포켓이 매트 끝에서 떨어질 여백 = 포켓 반지름 + 이만큼 (mm)
 const EDGE_MARGIN_EXTRA := 20.0
@@ -30,7 +30,7 @@ const START_GAP := 20.0
 var mat_mm := REF_MAT
 ## 난이도가 원하는 공 반지름 (mm)
 var wanted_radius := RADIUS_AMATEUR
-## 실제로 쓰는 공 반지름 (mm): 작은 매트에서는 세모 랙이 당구대 안에 들어가게 자동으로 줄어요
+## 실제로 쓰는 공 반지름 (mm): 세모 랙이 테두리 선 안쪽 30mm 안에 들어가도록 자동으로 줄어요
 var ball_radius := RADIUS_AMATEUR
 ## 출발 원 (x, y, 반지름). 반지름이 0 이면 없는 걸로 봐요. 왼쪽 포켓과 안 겹치게 당구대를 오른쪽으로 밀어요.
 var start_circle := Vector3.ZERO
@@ -70,24 +70,27 @@ func table_rect() -> Rect2:
 	return Rect2(left, top, right - left, bottom - top)
 
 
-## 당구대 세로(포켓 줄 사이, mm)에 세모 랙 5줄(공 10개 높이)이 들어가는 공 반지름 한계.
-## 5% 정도는 가장자리에 살짝 걸쳐도 봐줘요 (그래서 4420x1920 매트에서 지름 360mm 가 딱 들어가요).
-## 그 크기에서도 랙 맨 뒷줄 모서리 공이 포켓과 안 겹치는지 확인하고, 겹치면 조금 더 줄여요.
-const RACK_OVERHANG := 1.05
+## 세모 랙 15개가 이 크기(공 반지름 r)로 놓였을 때, 모두 테두리 흰 선 안쪽 30mm 안에 있고
+## 포켓과도 안 겹치는지 (공 가장자리 ~ 포켓 가장자리 5mm 이상)
+func _rack_fits(r: float) -> bool:
+	var inner := table_rect().grow(-RACK_EDGE_GAP)
+	var pocket_list := pockets()
+	for center in _rack_slots(r).values():
+		var c: Vector2 = center
+		if c.x - r < inner.position.x or c.x + r > inner.end.x or c.y - r < inner.position.y or c.y + r > inner.end.y:
+			return false
+		for pocket in pocket_list:
+			if c.distance_to(pocket) < r + POCKET_DIAMETER / 2.0 + RACK_POCKET_GAP:
+				return false
+	return true
 
+
+## 세모 랙이 선 안(30mm 안쪽)에 들어가고 포켓과 안 겹치는 가장 큰 공 반지름. 아마추어 크기(180)가 한계예요.
 func max_fit_radius() -> float:
-	var inner := mat_mm.y - 2.0 * edge_margin()
-	var r := inner * RACK_OVERHANG / 10.0
-	while r > 20.0 and not _rack_clear_of_pockets(r, inner):
-		r -= 2.0
+	var r := RADIUS_AMATEUR
+	while r > 20.0 and not _rack_fits(r):
+		r -= 0.5
 	return r
-
-
-## 랙 맨 뒷줄 모서리 공이 오른쪽 포켓과 안 겹치는지 (공 가장자리 ~ 포켓 가장자리 5mm 이상)
-func _rack_clear_of_pockets(r: float, inner: float) -> bool:
-	var dx := RACK_BACK_GAP + r
-	var dy := inner / 2.0 - 4.0 * r
-	return Vector2(dx, dy).length() >= r + POCKET_DIAMETER / 2.0 + 5.0
 
 
 ## 난이도 크기를 줄여야 하면 세 난이도를 같은 비율로 줄여요 (난이도 차이는 남겨요). 기준 매트에서는 그대로예요.
@@ -120,18 +123,29 @@ static func group_of(n: int) -> String:
 	return ""
 
 
+## 세모 랙 자리 15칸 (줄, 칸) -> 공 중심 (mm). 5줄(1-2-3-4-5개), 꼭짓점이 출발 쪽(-x), 공끼리 딱 붙게.
+## 번호와 상관없이 모양만 계산해요 (공 크기를 맞출 때도 써요).
+func _rack_slots(r: float) -> Dictionary:
+	var t := table_rect()
+	var row_step := r * sqrt(3.0)
+	var back_x := t.end.x - RACK_BACK_GAP - r
+	var apex_x := back_x - 4.0 * row_step
+	var center_y := t.position.y + t.size.y / 2.0
+	var result := {}
+	for row in 5:
+		for col in row + 1:
+			result[Vector2i(row, col)] = Vector2(apex_x + row * row_step,
+				center_y + (col - row / 2.0) * 2.0 * r)
+	return result
+
+
 ## 처음 세모 랙: 번호 -> 공 중심 (mm).
-## 5줄(1-2-3-4-5개), 꼭짓점이 출발 쪽(-x), 공끼리 딱 붙게.
 ## 꼭짓점 = 1번, 셋째 줄 가운데 = 8번, 맨 뒷줄 두 구석 = 단색 하나 + 줄무늬 하나, 나머지는 섞어요.
-## seed 가 같으면 언제나 같은 모양이에요.
+## seed 가 같으면 언제나 같은 모양이에요. 공은 홀 내내 이 자리에 있고, 맞힌 공만 빠져요.
 func rack_positions(seed_value: int = 9) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var t := table_rect()
-	var row_step := ball_radius * sqrt(3.0)
-	var back_x := t.end.x - RACK_BACK_GAP - ball_radius
-	var apex_x := back_x - 4.0 * row_step
-	var center_y := t.position.y + t.size.y / 2.0
+	var slots := _rack_slots(ball_radius)
 
 	# 번호 배정: 자리 이름 (줄, 칸)
 	var solid_corner := rng.randi_range(2, 7)
@@ -150,87 +164,8 @@ func rack_positions(seed_value: int = 9) -> Dictionary:
 		for col in row + 1:
 			var slot := Vector2i(row, col)
 			var n: int = assign[slot] if assign.has(slot) else rest.pop_back()
-			result[n] = Vector2(apex_x + row * row_step,
-				center_y + (col - row / 2.0) * 2.0 * ball_radius)
+			result[n] = slots[slot]
 	return result
-
-
-## 랙을 둘러싼 원 (중심, 반지름) mm. 브레이크가 여기 닿으면 랙을 맞힌 걸로 쳐요 (단계 2 이후).
-func rack_area() -> Dictionary:
-	var positions := rack_positions()
-	var sum := Vector2.ZERO
-	for p in positions.values():
-		sum += p
-	var center: Vector2 = sum / positions.size()
-	var far := 0.0
-	for p in positions.values():
-		far = maxf(far, center.distance_to(p))
-	return {"center": center, "radius": far + ball_radius}
-
-
-## 브레이크 뒤 흩어진 자리: numbers 의 공마다 당구대 안 무작위 자리. 같은 seed 면 언제나 같아요.
-## 공끼리 (맞힘 거리 x 2 + 20) 이상, 포켓에서 250 이상, 출발 쪽 가장자리에서 400 이상 떨어져요.
-func scatter_positions(seed_value: int, numbers: Array) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var t := table_rect()
-	var edge := ball_radius + 10.0
-	var start_edge := minf(SCATTER_START_EDGE_DISTANCE, t.size.x * 0.15)
-	var area := Rect2(t.position.x + start_edge, t.position.y + edge,
-		t.size.x - start_edge - edge, t.size.y - 2.0 * edge)
-	var full_gap := hit_distance() * 2.0 + SCATTER_EXTRA_GAP
-	var pocket_list := pockets()
-	var result := {}
-	for n in numbers:
-		var placed := false
-		# 자리가 모자라면 간격을 조금씩 줄여요 (100% → 85% → 70% → 공이 안 겹칠 만큼까지)
-		for shrink in [1.0, 0.85, 0.7, 0.55]:
-			var gap: float = maxf(full_gap * shrink, ball_radius * 2.0 + 4.0)
-			var pocket_gap: float = maxf(SCATTER_POCKET_DISTANCE, ball_radius + POCKET_DIAMETER / 2.0 + 60.0) * shrink
-			for _try in 1500:
-				var p := Vector2(rng.randf_range(area.position.x, area.end.x),
-					rng.randf_range(area.position.y, area.end.y))
-				if _scatter_ok(p, result, gap, pocket_list, pocket_gap):
-					result[n] = p
-					placed = true
-					break
-			if placed:
-				break
-		if not placed:
-			result[n] = _grid_spot(area, result)  # 마지막 수단: 빈 칸을 하나씩 훑어요 (절대 실패하지 않게)
-	return result
-
-
-## 그물눈으로 가장 먼저 비는 자리 (다른 공과 안 겹치는 곳)
-func _grid_spot(area: Rect2, placed: Dictionary) -> Vector2:
-	var step := ball_radius * 2.0 + 4.0
-	var best := area.get_center()
-	var best_clear := -1.0
-	var y := area.position.y
-	while y <= area.end.y:
-		var x := area.position.x
-		while x <= area.end.x:
-			var clear := INF
-			for other in placed.values():
-				clear = minf(clear, Vector2(x, y).distance_to(other))
-			if clear >= step:
-				return Vector2(x, y)
-			if clear > best_clear:
-				best_clear = clear
-				best = Vector2(x, y)
-			x += step / 2.0
-		y += step / 2.0
-	return best
-
-
-func _scatter_ok(p: Vector2, placed: Dictionary, min_gap: float, pocket_list: Array[Vector2], pocket_gap := SCATTER_POCKET_DISTANCE) -> bool:
-	for pocket in pocket_list:
-		if p.distance_to(pocket) < pocket_gap:
-			return false
-	for other in placed.values():
-		if p.distance_to(other) < min_gap:
-			return false
-	return true
 
 
 ## 멈춘 자리 -> 맞힌 공 번호. 아무것도 없으면 0, 당구대 밖이면 -1.
@@ -245,29 +180,6 @@ func hit_test(stop_mm: Vector2, balls: Dictionary) -> int:
 		if d <= hit_distance() and d < best_distance:
 			best = n
 			best_distance = d
-	return best
-
-
-## center 에서 가장 가까운 "다른 공과 안 겹치는" 빈 자리 (8번을 다시 놓을 때 써요)
-func free_spot(center: Vector2, balls: Dictionary) -> Vector2:
-	var gap := hit_distance() * 2.0 + SCATTER_EXTRA_GAP
-	var rect := table_rect()
-	var best := center
-	var best_distance := INF
-	var step := ball_radius
-	for ix in range(-30, 31):
-		for iy in range(-12, 13):
-			var p := center + Vector2(ix, iy) * step
-			if not rect.grow(-ball_radius - 10.0).has_point(p):
-				continue
-			var ok := true
-			for other in balls.values():
-				if p.distance_to(other) < gap:
-					ok = false
-					break
-			if ok and center.distance_to(p) < best_distance:
-				best = p
-				best_distance = center.distance_to(p)
 	return best
 
 

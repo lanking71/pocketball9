@@ -1,16 +1,28 @@
 {
   "id": "pocketball9",
   "name": "포켓볼 퍼팅",
+  "name_en": "POCKETBALL",
   "exe": "pocketball_putting.exe",
-  "category": ["sports"],
-  "tags": ["퍼팅"],
-  "players": [1, 4],
+  "category": [
+    "sports"
+  ],
+  "tags": [
+    "퍼팅"
+  ],
+  "players": [
+    1,
+    4
+  ],
   "minutes": 10,
   "age": "all",
-  "difficulty": ["아마추어", "프로", "투어프로"],
+  "difficulty": [
+    "아마추어",
+    "프로",
+    "투어프로"
+  ],
   "cover": "cover.png",
   "preview": "preview.png",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "added": "2026-12-15",
   "show": true
 }
