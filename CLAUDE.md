@@ -33,7 +33,7 @@ Claude Code 가 이 저장소에서 일할 때 먼저 읽는 파일이에요.
   **공 크기(7-2 뒤 키움)**: 지름 아마추어 360 / 프로 255 / 투어프로 180mm (`PoolTable.RADIUS_*`). 작은 매트는 "세모 랙 5줄이 당구대 세로에 들어가는 크기"(`max_fit_radius`, 5% 걸침 봐줌, 맨 뒷줄 모서리 공이 포켓과 안 겹침)까지 비율로 줄여요. 맞힘 거리는 공 반지름 + 21. 작은 당구대(`LiveTable`)는 F2 "매트 180도 돌리기"를 따라 돌아요.
   **볼트래커 결과 받는 규칙**: golf_traker 의 RESULT 는 "처음 메뉴·시작 연출이 아닐 때 시작한 굴림(TRACK START)" 뒤에 온 것만 친 공으로 받아요(`main.gd` `_track_live`). 출발 원 안에서 멈춘 공은 안 세고, 새 홀·처음부터·처음 메뉴 때 남은 신호를 비워요. 마우스 시험은 그대로예요. 시험: `tests/test_early_result.gd`.
   **단계 8**: `launcher/cover.png`·`preview.png` 는 `godot --path . -s res://tools/make_cover.gd` 로 코드로 그려요 (글자 없음). 내보내기 = `D:\pocketball9_release` (런처 /bundle 이 찾는 폴더), 설명서 `docs/MANUAL.md`, 현장 시험표 `docs/FIELD_TEST.md`. 처음 메뉴에 난이도 버튼 3개(F2 와 같은 값).
-  **매트 180도가 기본**: `main.gd` `_apply_default_mat_rotation` 이 새 저장 키 `[pocketball] rotate_default_v2` 가 없을 때 한 번 `[display] mat_rotate_180` 을 true 로 바꿔요(예전 값이 덮지 않게). 그 뒤 F2 로 끄고 켠 값이 저장돼요. 시험: `tests/test_default_rotation.gd`.
+  **매트 180도는 기본 꺼짐** (섯다와 같게, 12-20 바꿈). 돌림 값은 C 모서리와 짝이라 공용 파일이 주인이고, F2 로 끄고 켠 값이 저장돼요. 시험: `tests/test_default_rotation.gd`.
   **7-2 모니터 디자인 (하네스 부품 + 당구 테마)**: `scripts/core/show/`(템플릿 부품 그대로)와 새 `sound_board.gd`·`docs/MONITOR_DESIGN.md`·`/show-check` 를 들여왔어요. 이 게임이 얹은 것:
   `PoolTheme`(테마: 짙은 당구장 색·노란 조명·선수 4색) · `PoolBackdrop`(ThemedBackdrop 상속: 초록 갓 조명 3개·나무 허리벽+금색 띠·분홍 네온 "8 BALL") ·
   `LiveTable`(LiveViewBase 상속: 작은 당구대. 매트와 같은 mm 로 공을 그리고 골프공 꼬리, 넣은 공은 포켓으로 굴러감) · `PoolView`(시안 배치: 제목·HOLE 배지·작은 당구대·차례 큰 칸·사람 카드(세로 카드)·남은 공 줄, "N연속!" 기울어진 글씨) ·
@@ -118,7 +118,9 @@ LauncherLink.add_home_button(win_layer, Rect2(60, 1300, 960, 120))   # 🏠  다
 - **C 는 한 게임에서만 하면 모든 게임에 같이 적용돼요.** 값은 런처 폴더의 `settings\mat_shared.cfg` 한 파일 (게임 exe 에서 보면 `exe 폴더\..\..\settings\mat_shared.cfg`)에 있어요. 템플릿의 `scripts/core/shared_mat.gd` (`SharedMat`)를 그대로 들여왔어요.
 - 모서리와 짝인 "180° 돌림"(`mat_rotate_180`)·"그림 전체"(`mat_full_window`)·출발 원도 같이 저장해요. 게임 id 는 `launcher/game.json` 의 `pocketball9`.
 - 순서: 공용 파일 있으면 그 값 → 없고 이 게임 값이 있으면 공용 파일을 만들어 줌 → 둘 다 없으면 기본 자리. F2 "매트 맞춤 모든 게임 같이 쓰기"(`[mat] use_shared`, 기본 켜짐)를 끄면 이 게임 `settings/` 만 써요. 예전 C 값(`settings/`)은 지우지 않아요.
-- `main.gd` 는 `_apply_default_mat_rotation` 을 매트 맞춤 불러오기 **앞에** 해요 (옛 돌림 값이 공용 파일에 적히지 않게). `_sync_shared_mat`, `_on_calibration_finished` 안내, F2 적용 때 `save_shared_options` 도 템플릿과 같아요. 시험: `tests/test_shared_mat.gd`.
+- `main.gd` 의 `_sync_shared_mat`, `_on_calibration_finished` 안내, F2 적용 때 `save_shared_options` 도 템플릿과 같아요. 시험: `tests/test_shared_mat.gd`.
+- **화면 설정(1·2·3번 화면 모니터, 2번 방향, 자동 정렬)도 공용 파일 `[screens]` 칸으로 모든 게임이 같이 써요** (`DisplaySettings.SHARED_KEYS`). F2 "매트 맞춤·화면 설정 모든 게임 같이 쓰기" 하나로 켜고 꺼요. 궤적 로그 둘째 줄 `[MAT] …` 에 공용 파일 상태가 남아요. 시험: `tests/test_shared_screens.gd`.
+- **매트 180도는 그림만 돌려요**(섯다와 같게). 게임 코드에서 볼트래커 좌표를 뒤집지 않고, 처음 켤 때 억지로 켜지도 않아요 (기본 꺼짐, 돌림 값은 C 모서리와 짝이라 공용 파일이 주인).
 
 ## 5. 시험
 
